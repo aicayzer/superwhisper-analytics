@@ -1,14 +1,14 @@
-import type { TypeSchema } from '@mymehq/sdk'
+import type { TypeSchema } from '@withmarfa/sdk'
 
 /**
- * Myme custom-type schemas registered by this integration.
+ * Marfa custom-type schemas registered by this integration.
  *
  * Two types, both under the `superwhisper.*` publisher namespace:
  * `superwhisper.recording` (inherits from `core.note`) and
  * `superwhisper.session` (standalone, analytics-app-only).
  *
  * The schemas live here so both the one-off registration script
- * (`scripts/myme-register-types.ts`) and the projection layer
+ * (`scripts/marfa-register-types.ts`) and the projection layer
  * (`projection.ts`) share a single source of truth for field names.
  *
  * Caveats noted in the running-log artifact:

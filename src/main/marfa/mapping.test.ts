@@ -9,7 +9,7 @@ import {
   defaultSessionFieldMap,
   migrateRecordingMapping,
   type MappingBinding,
-  type MymeMapping
+  type MarfaMapping
 } from './mapping'
 import { SUPERWHISPER_RECORDING, SUPERWHISPER_SESSION } from './schemas'
 
@@ -197,7 +197,7 @@ describe('migrateRecordingMapping (T-204)', () => {
   const STALE_REF = { kind: 'source', field: 'recording.device' as unknown as never } as const
 
   it('replaces a bundled fieldMap wholesale when it contains the stale ref', () => {
-    const stale: MymeMapping = {
+    const stale: MarfaMapping = {
       recording: {
         mode: 'bundled',
         typeId: SUPERWHISPER_RECORDING.id,
@@ -219,7 +219,7 @@ describe('migrateRecordingMapping (T-204)', () => {
 
   it('rewrites only the stale source-ref on authored bindings, preserving the target key', () => {
     const userKey = 'mic'
-    const stale: MymeMapping = {
+    const stale: MarfaMapping = {
       recording: {
         mode: 'authored',
         typeId: 'eval.recording',
@@ -249,7 +249,7 @@ describe('migrateRecordingMapping (T-204)', () => {
   })
 
   it('is idempotent', () => {
-    const stale: MymeMapping = {
+    const stale: MarfaMapping = {
       recording: {
         mode: 'bundled',
         typeId: SUPERWHISPER_RECORDING.id,

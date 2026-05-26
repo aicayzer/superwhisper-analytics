@@ -7,7 +7,7 @@ import {
   DialogTitle
 } from '@renderer/components/ui/dialog'
 import { useMemo } from 'react'
-import { listRecordingSourceLabels, listSessionSourceLabels } from '@shared/myme-labels'
+import { listRecordingSourceLabels, listSessionSourceLabels } from '@shared/marfa-labels'
 import type {
   MappingBinding,
   RecordingSourceField,

@@ -1,11 +1,11 @@
 import { create } from 'zustand'
-import type { MymeMapping, MymeStatus, ProbeResult, TypeSummary } from '../../../preload/api'
+import type { MarfaMapping, MarfaStatus, ProbeResult, TypeSummary } from '../../../preload/api'
 
 /**
- * Renderer mirror of the Myme integration's sync-engine status.
+ * Renderer mirror of the Marfa integration's sync-engine status.
  *
- * Hydrated once via `window.api.myme.status()` on first use, then kept
- * fresh by the `myme:status` push channel. The card subscribes to this
+ * Hydrated once via `window.api.marfa.status()` on first use, then kept
+ * fresh by the `marfa:status` push channel. The card subscribes to this
  * store and renders the four card-states (disconnected / connecting /
  * connected{,-with-error} / syncing) directly off the discriminated
  * union. The fifth state — `disabled` — is composed in the card from
@@ -24,10 +24,10 @@ import type { MymeMapping, MymeStatus, ProbeResult, TypeSummary } from '../../..
  * config.
  */
 
-interface MymeState {
-  status: MymeStatus | null
+interface MarfaState {
+  status: MarfaStatus | null
   hydrated: boolean
-  mapping: MymeMapping | null
+  mapping: MarfaMapping | null
   modeFilter: string[] | null
   typeList: TypeSummary[] | null
   typeListLoading: boolean
@@ -45,7 +45,7 @@ interface MymeState {
     { ok: true; recordings: number; sessions: number } | { ok: false; error: string }
   >
   refreshMapping: () => Promise<void>
-  setMapping: (mapping: MymeMapping) => Promise<void>
+  setMapping: (mapping: MarfaMapping) => Promise<void>
   refreshModeFilter: () => Promise<void>
   setModeFilter: (modes: string[] | null) => Promise<void>
   refreshTypeList: () => Promise<void>
@@ -53,7 +53,7 @@ interface MymeState {
   registerType: (schema: unknown) => Promise<unknown>
 }
 
-export const useMymeStore = create<MymeState>((set, get) => ({
+export const useMarfaStore = create<MarfaState>((set, get) => ({
   status: null,
   hydrated: false,
   mapping: null,
@@ -64,90 +64,90 @@ export const useMymeStore = create<MymeState>((set, get) => ({
   hydrate: async () => {
     if (get().hydrated) return
     const [initial, mapping, modeFilter] = await Promise.all([
-      window.api.myme.status(),
-      window.api.myme.getMapping(),
-      window.api.myme.getModeFilter()
+      window.api.marfa.status(),
+      window.api.marfa.getMapping(),
+      window.api.marfa.getModeFilter()
     ])
     set({ status: initial, mapping, modeFilter, hydrated: true })
     // Subscribe to push updates. The store is a singleton in the
     // renderer, so we leak no handlers on hot-reload — the IPC channel
     // is one-per-window and tears down with the window.
-    window.api.myme.onStatus((next) => set({ status: next }))
+    window.api.marfa.onStatus((next) => set({ status: next }))
   },
 
   setEndpoint: async (url) => {
-    const next = await window.api.myme.setEndpoint(url)
+    const next = await window.api.marfa.setEndpoint(url)
     set({ status: next })
   },
 
   connect: async () => {
-    const next = await window.api.myme.connect()
+    const next = await window.api.marfa.connect()
     set({ status: next })
   },
 
   useApiKey: async () => {
-    const next = await window.api.myme.useApiKey()
+    const next = await window.api.marfa.useApiKey()
     set({ status: next })
   },
 
   cancelConnect: async () => {
-    const next = await window.api.myme.cancelConnect()
+    const next = await window.api.marfa.cancelConnect()
     set({ status: next })
   },
 
   submitApiKey: async (key) => {
-    const next = await window.api.myme.submitApiKey(key)
+    const next = await window.api.marfa.submitApiKey(key)
     set({ status: next })
   },
 
   disconnect: async () => {
-    const next = await window.api.myme.disconnect()
+    const next = await window.api.marfa.disconnect()
     set({ status: next })
   },
 
   syncNow: async () => {
-    const next = await window.api.myme.syncNow()
+    const next = await window.api.marfa.syncNow()
     set({ status: next })
   },
 
   testSync: async () => {
-    const next = await window.api.myme.testSync()
+    const next = await window.api.marfa.testSync()
     set({ status: next })
   },
 
   cancelSync: async () => {
-    const next = await window.api.myme.cancelSync()
+    const next = await window.api.marfa.cancelSync()
     set({ status: next })
   },
 
   purgeAllData: async () => {
-    return await window.api.myme.purgeAllData()
+    return await window.api.marfa.purgeAllData()
   },
 
   refreshMapping: async () => {
-    const mapping = await window.api.myme.getMapping()
+    const mapping = await window.api.marfa.getMapping()
     set({ mapping })
   },
 
   setMapping: async (mapping) => {
-    const persisted = await window.api.myme.setMapping(mapping)
+    const persisted = await window.api.marfa.setMapping(mapping)
     set({ mapping: persisted })
   },
 
   refreshModeFilter: async () => {
-    const modeFilter = await window.api.myme.getModeFilter()
+    const modeFilter = await window.api.marfa.getModeFilter()
     set({ modeFilter })
   },
 
   setModeFilter: async (modes) => {
-    const persisted = await window.api.myme.setModeFilter(modes)
+    const persisted = await window.api.marfa.setModeFilter(modes)
     set({ modeFilter: persisted })
   },
 
   refreshTypeList: async () => {
     set({ typeListLoading: true })
     try {
-      const types = await window.api.myme.listTypes()
+      const types = await window.api.marfa.listTypes()
       set({ typeList: types, typeListLoading: false })
     } catch {
       set({ typeListLoading: false })
@@ -155,10 +155,10 @@ export const useMymeStore = create<MymeState>((set, get) => ({
   },
 
   probeConnection: async () => {
-    return await window.api.myme.probeConnection()
+    return await window.api.marfa.probeConnection()
   },
 
   registerType: async (schema) => {
-    return await window.api.myme.registerType(schema)
+    return await window.api.marfa.registerType(schema)
   }
 }))

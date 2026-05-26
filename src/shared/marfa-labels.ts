@@ -1,5 +1,5 @@
 /**
- * Plain-English labels for Myme source-field refs. Shared between
+ * Plain-English labels for Marfa source-field refs. Shared between
  * main and renderer — main uses them when projecting (today: not yet,
  * but it can grow into hover-tooltip context); renderer uses them in
  * the Sync tab's field-source picker so the user reads "Transcript
@@ -10,7 +10,7 @@
  * its build graph.
  *
  * The string literals here are intentionally duplicated from
- * `RecordingSourceField` / `SessionSourceField` in `main/myme/mapping`
+ * `RecordingSourceField` / `SessionSourceField` in `main/marfa/mapping`
  * — keeping the canonical type union there lets mapping.ts continue
  * to compile-time-check the field map, while this module stays free
  * of any cross-boundary imports. Drift is caught by the type

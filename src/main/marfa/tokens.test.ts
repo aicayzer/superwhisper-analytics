@@ -24,7 +24,7 @@ vi.mock('electron', () => ({
 let tokensModule: typeof import('./tokens')
 
 beforeEach(async () => {
-  fixtures.userData = mkdtempSync(join(tmpdir(), 'sw-myme-tokens-'))
+  fixtures.userData = mkdtempSync(join(tmpdir(), 'sw-marfa-tokens-'))
   vi.resetModules()
   tokensModule = await import('./tokens')
 })
@@ -35,10 +35,10 @@ afterEach(() => {
 
 describe('credential round-trip', () => {
   it('persists and reads back an API-key credential', () => {
-    const ok = tokensModule.writeCredential({ kind: 'api-key', key: 'myme_k1_abc' })
+    const ok = tokensModule.writeCredential({ kind: 'api-key', key: 'marfa_k1_abc' })
     expect(ok).toBe(true)
     const back = tokensModule.readCredential()
-    expect(back).toEqual({ kind: 'api-key', key: 'myme_k1_abc' })
+    expect(back).toEqual({ kind: 'api-key', key: 'marfa_k1_abc' })
   })
 
   it('persists and reads back an OAuth credential', () => {
@@ -55,14 +55,14 @@ describe('credential round-trip', () => {
 
   it('up-converts a legacy bare-string payload to api-key shape', () => {
     // Pre-T-164 the file held the raw API key as a string.
-    const path = join(fixtures.userData, 'myme-credential.enc')
-    writeFileSync(path, Buffer.from('myme_k1_legacy', 'utf-8'))
+    const path = join(fixtures.userData, 'marfa-credential.enc')
+    writeFileSync(path, Buffer.from('marfa_k1_legacy', 'utf-8'))
     const back = tokensModule.readCredential()
-    expect(back).toEqual({ kind: 'api-key', key: 'myme_k1_legacy' })
+    expect(back).toEqual({ kind: 'api-key', key: 'marfa_k1_legacy' })
   })
 
   it('returns null on a malformed credential blob', () => {
-    const path = join(fixtures.userData, 'myme-credential.enc')
+    const path = join(fixtures.userData, 'marfa-credential.enc')
     // JSON, but not the expected shape.
     writeFileSync(path, Buffer.from(JSON.stringify({ kind: 'nope' }), 'utf-8'))
     expect(tokensModule.readCredential()).toBeNull()

@@ -1,21 +1,21 @@
 import { BrowserWindow } from 'electron'
-import { MymeError, UnauthorizedError, type TypeSchema } from '@mymehq/sdk'
-import { startDeviceFlow, OAuthError } from '@mymehq/sdk/auth'
-import type { DeviceFlowHandle } from '@mymehq/sdk/auth'
-import type { MymeStatus, ProbeResult, TypeSummary } from '../../preload/api'
+import { MarfaError, UnauthorizedError, type TypeSchema } from '@withmarfa/sdk'
+import { startDeviceFlow, OAuthError } from '@withmarfa/sdk/auth'
+import type { DeviceFlowHandle } from '@withmarfa/sdk/auth'
+import type { MarfaStatus, ProbeResult, TypeSummary } from '../../preload/api'
 import { onReindexed } from '../cache'
 import { getConfig, setConfig } from '../config'
 import { getClient, invalidateClient } from './client'
 import { syncRun } from './engine'
-import { defaultMapping, type MymeMapping } from './mapping'
+import { defaultMapping, type MarfaMapping } from './mapping'
 import { clearState, loadState } from './state'
 import { SafeStorageTokenStorage } from './token-storage'
 import { clearCredential, credentialExists, readCredential, writeCredential } from './tokens'
 
 /**
- * Public surface of the Myme integration module — used by `ipc.ts`.
+ * Public surface of the Marfa integration module — used by `ipc.ts`.
  *
- * State machine (mirrors `MymeStatus`):
+ * State machine (mirrors `MarfaStatus`):
  *
  *   disconnected ── connect ─────▶ connecting(device) ─poll approve─▶ connected
  *           │                            │ useApiKey                       ▲
@@ -32,12 +32,12 @@ import { clearCredential, credentialExists, readCredential, writeCredential } fr
  * engine's actual state.
  *
  * Boot behaviour: on first call to `getStatus()`, the module probes
- * `<userData>/myme-credential.enc`. If a credential is present and
+ * `<userData>/marfa-credential.enc`. If a credential is present and
  * decryptable, the initial status is `connected` (no last-synced time
  * until the engine actually runs); otherwise it's `disconnected`.
  *
  * Default auth is the OAuth device flow: `startDeviceFlow` from the SDK
- * (`@mymehq/sdk/auth`) initiates `/auth/device`, returns the user-code +
+ * (`@withmarfa/sdk/auth`) initiates `/auth/device`, returns the user-code +
  * verification URI, and `pollForToken()` blocks until the user approves.
  * On approval we persist the token bundle through `tokens.ts` and the
  * existing `connected` terminal state takes over.
@@ -47,7 +47,7 @@ import { clearCredential, credentialExists, readCredential, writeCredential } fr
  * the rest of the engine.
  */
 
-const STATUS_CHANNEL = 'myme:status'
+const STATUS_CHANNEL = 'marfa:status'
 
 /** OAuth client metadata used for DCR + device-flow. Stored in the
  *  credential blob alongside the tokens. */
@@ -93,7 +93,7 @@ const DEVICE_CODE_GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code'
 // `safeStorage.isEncryptionAvailable()` returns false until then on
 // macOS, which would mis-classify a connected user as disconnected on
 // every launch.
-let currentStatus: MymeStatus | null = null
+let currentStatus: MarfaStatus | null = null
 
 // In-flight device-flow polling — abort signal lets `cancelConnect`
 // short-circuit a long-running poll.
@@ -103,11 +103,11 @@ let activeDeviceFlowAbort: AbortController | null = null
 // calls; the single-promise guard means a click on either while a sync
 // is running returns the in-flight promise rather than spawning a
 // second pass.
-let syncInFlight: Promise<MymeStatus> | null = null
+let syncInFlight: Promise<MarfaStatus> | null = null
 let activeAbort: AbortController | null = null
 
 function endpointSnapshot(): string {
-  return getConfig().myme.endpoint
+  return getConfig().marfa.endpoint
 }
 
 /**
@@ -129,7 +129,7 @@ function syncedSnapshot(): {
   }
 }
 
-function buildInitialStatus(): MymeStatus {
+function buildInitialStatus(): MarfaStatus {
   const endpoint = endpointSnapshot()
   if (credentialExists() && readCredential() !== null) {
     const snap = syncedSnapshot()
@@ -146,12 +146,12 @@ function buildInitialStatus(): MymeStatus {
   return { kind: 'disconnected', endpoint, lastError: null }
 }
 
-function ensureStatus(): MymeStatus {
+function ensureStatus(): MarfaStatus {
   if (currentStatus === null) currentStatus = buildInitialStatus()
   return currentStatus
 }
 
-function setStatus(next: MymeStatus): MymeStatus {
+function setStatus(next: MarfaStatus): MarfaStatus {
   currentStatus = next
   for (const win of BrowserWindow.getAllWindows()) {
     if (win.isDestroyed()) continue
@@ -160,20 +160,20 @@ function setStatus(next: MymeStatus): MymeStatus {
   return next
 }
 
-export function getStatus(): MymeStatus {
+export function getStatus(): MarfaStatus {
   return ensureStatus()
 }
 
-export function setEndpoint(url: string): MymeStatus {
+export function setEndpoint(url: string): MarfaStatus {
   const trimmed = url.trim()
-  const existing = getConfig().myme
-  setConfig({ myme: { ...existing, endpoint: trimmed } })
+  const existing = getConfig().marfa
+  setConfig({ marfa: { ...existing, endpoint: trimmed } })
   invalidateClient()
   // Endpoint only changes the URL the next request will hit; the
   // credential still applies. If the card is currently `connected` but
   // the user changed the endpoint, the next sync attempt is what
   // surfaces a failure — we don't pre-emptively flip status here.
-  setStatus({ ...ensureStatus(), endpoint: trimmed } as MymeStatus)
+  setStatus({ ...ensureStatus(), endpoint: trimmed } as MarfaStatus)
   return ensureStatus()
 }
 
@@ -182,7 +182,7 @@ export function setEndpoint(url: string): MymeStatus {
  *  full corpus. Skips soft-delete and session derivation while the
  *  cap is in effect, so the test run never trashes existing items
  *  beyond the cap. */
-export async function testSync(): Promise<MymeStatus> {
+export async function testSync(): Promise<MarfaStatus> {
   if (syncInFlight) return syncInFlight
   const status = ensureStatus()
   if (status.kind !== 'connected') return status
@@ -198,8 +198,8 @@ export async function testSync(): Promise<MymeStatus> {
 /** Read the persisted mapping config. The renderer hydrates this on
  *  first paint of the Settings card so it can render the current
  *  binding without round-tripping for every field. */
-export function getMapping(): MymeMapping {
-  return getConfig().myme.mapping ?? defaultMapping()
+export function getMapping(): MarfaMapping {
+  return getConfig().marfa.mapping ?? defaultMapping()
 }
 
 /** Persist a new mapping. Trash-and-re-mint happens naturally on the
@@ -211,9 +211,9 @@ export function getMapping(): MymeMapping {
  *  Returns the persisted mapping so the renderer can confirm what
  *  landed (server-side validation on `register` may rewrite or fail
  *  later, but the persistence step is fire-and-forget). */
-export function setMapping(mapping: MymeMapping): MymeMapping {
-  const existing = getConfig().myme
-  setConfig({ myme: { ...existing, mapping } })
+export function setMapping(mapping: MarfaMapping): MarfaMapping {
+  const existing = getConfig().marfa
+  setConfig({ marfa: { ...existing, mapping } })
   // Reset the sync state so the next pass treats every recording as
   // new under the fresh fingerprints. Without this the diff would
   // try to update items at the *old* source_ids (which the new
@@ -224,14 +224,14 @@ export function setMapping(mapping: MymeMapping): MymeMapping {
 
 /** Read the persisted mode filter. `null` = no filter. */
 export function getModeFilter(): string[] | null {
-  return getConfig().myme.modeFilter ?? null
+  return getConfig().marfa.modeFilter ?? null
 }
 
 /** Persist the Superwhisper-mode filter. `null` clears it. */
 export function setModeFilter(modes: string[] | null): string[] | null {
-  const existing = getConfig().myme
+  const existing = getConfig().marfa
   const next = modes && modes.length > 0 ? [...new Set(modes)].sort() : null
-  setConfig({ myme: { ...existing, modeFilter: next } })
+  setConfig({ marfa: { ...existing, modeFilter: next } })
   return next
 }
 
@@ -260,7 +260,7 @@ export async function probeConnection(): Promise<ProbeResult> {
     if (err instanceof UnauthorizedError) {
       return { ok: false, error: 'Credential rejected — reconnect.' }
     }
-    if (err instanceof MymeError) return { ok: false, error: err.message }
+    if (err instanceof MarfaError) return { ok: false, error: err.message }
     if (err instanceof Error) return { ok: false, error: err.message }
     return { ok: false, error: 'Connection probe failed.' }
   }
@@ -282,7 +282,7 @@ export async function listServerTypes(): Promise<TypeSummary[] | null> {
       fields: Object.keys(t.fields ?? {})
     }))
   } catch (err) {
-    console.warn('[myme] listServerTypes failed:', err)
+    console.warn('[marfa] listServerTypes failed:', err)
     return null
   }
 }
@@ -296,7 +296,7 @@ export async function registerType(schema: TypeSchema): Promise<TypeSchema | nul
   try {
     return await client.types.register(schema)
   } catch (err) {
-    console.warn('[myme] registerType failed:', err)
+    console.warn('[marfa] registerType failed:', err)
     return null
   }
 }
@@ -310,7 +310,7 @@ export async function registerType(schema: TypeSchema): Promise<TypeSchema | nul
  * poll waits for user approval; success transitions to `connected`,
  * failure to `disconnected` with a sensible `lastError`.
  */
-export async function connect(): Promise<MymeStatus> {
+export async function connect(): Promise<MarfaStatus> {
   const endpoint = endpointSnapshot()
   // Optimistic transition so the renderer can show a "preparing…" UX if
   // it wants; the real device-flow payload arrives a moment later.
@@ -400,7 +400,7 @@ export async function connect(): Promise<MymeStatus> {
 function connectedStatus(
   endpoint: string,
   opts?: { lastError?: string | null; lastSyncCancelled?: boolean; lastSyncedAt?: string | null }
-): Extract<MymeStatus, { kind: 'connected' }> {
+): Extract<MarfaStatus, { kind: 'connected' }> {
   const snap = syncedSnapshot()
   return {
     kind: 'connected',
@@ -418,7 +418,7 @@ function connectedStatus(
  * from the device-flow connecting pane via "use API key instead".
  * If a device-flow poll is in flight, cancel it first.
  */
-export function useApiKey(): MymeStatus {
+export function useApiKey(): MarfaStatus {
   if (activeDeviceFlowAbort) {
     activeDeviceFlowAbort.abort()
     activeDeviceFlowAbort = null
@@ -430,7 +430,7 @@ export function useApiKey(): MymeStatus {
 /** Cancel an in-progress connect attempt. Aborts a device-flow poll if
  *  one is running, then falls back to `disconnected`. Safe to call from
  *  either connecting variant. */
-export function cancelConnect(): MymeStatus {
+export function cancelConnect(): MarfaStatus {
   if (activeDeviceFlowAbort) {
     activeDeviceFlowAbort.abort()
     activeDeviceFlowAbort = null
@@ -448,7 +448,7 @@ export function cancelConnect(): MymeStatus {
  * Verification is a cheap probe — `client.items.stats()` returns a
  * tiny payload and only succeeds against a valid key.
  */
-export async function submitApiKey(key: string): Promise<MymeStatus> {
+export async function submitApiKey(key: string): Promise<MarfaStatus> {
   const trimmed = key.trim()
   const endpoint = endpointSnapshot()
   if (!trimmed) {
@@ -485,7 +485,7 @@ export async function submitApiKey(key: string): Promise<MymeStatus> {
   }
 }
 
-export function disconnect(): MymeStatus {
+export function disconnect(): MarfaStatus {
   if (activeDeviceFlowAbort) {
     activeDeviceFlowAbort.abort()
     activeDeviceFlowAbort = null
@@ -499,7 +499,7 @@ export function disconnect(): MymeStatus {
 }
 
 /**
- * Wipe all SuperWhisper-typed items from the connected Myme tenant.
+ * Wipe all SuperWhisper-typed items from the connected Marfa tenant.
  * Bulk-purges `superwhisper.recording` + `superwhisper.session` via
  * `client.items.bulkAction`, then clears the local sync state so the
  * next sync re-mints everything from scratch.
@@ -552,7 +552,7 @@ export async function purgeAllData(): Promise<
  * flight returns the current status without spawning a parallel run.
  * Same engine path is reused by the watcher cascade in milestone 5.
  */
-export async function syncNow(): Promise<MymeStatus> {
+export async function syncNow(): Promise<MarfaStatus> {
   if (syncInFlight) return syncInFlight
   const status = ensureStatus()
   if (status.kind !== 'connected') return status
@@ -569,12 +569,12 @@ export async function syncNow(): Promise<MymeStatus> {
  *  already landed and returns; this function flips the status back to
  *  `connected` with `lastError = "Cancelled"` so the card surfaces the
  *  outcome. A noop when nothing is in flight. */
-export function cancelSync(): MymeStatus {
+export function cancelSync(): MarfaStatus {
   if (activeAbort) activeAbort.abort()
   return ensureStatus()
 }
 
-async function runSync(opts: { limit?: number } = {}): Promise<MymeStatus> {
+async function runSync(opts: { limit?: number } = {}): Promise<MarfaStatus> {
   const endpoint = endpointSnapshot()
   const status = ensureStatus()
   const previousLastSyncedAt = status.kind === 'connected' ? status.lastSyncedAt : null
@@ -588,7 +588,7 @@ async function runSync(opts: { limit?: number } = {}): Promise<MymeStatus> {
   })
 
   activeAbort = new AbortController()
-  const cfg = getConfig().myme
+  const cfg = getConfig().marfa
   const outcome = await syncRun({
     limit: opts.limit ?? 0,
     mapping: cfg.mapping,
@@ -635,7 +635,7 @@ async function runSync(opts: { limit?: number } = {}): Promise<MymeStatus> {
     })
   )
   console.log(
-    `[myme] sync completed: created=${outcome.counts.created} updated=${outcome.counts.updated} ` +
+    `[marfa] sync completed: created=${outcome.counts.created} updated=${outcome.counts.updated} ` +
       `soft-deleted=${outcome.counts.softDeleted} no-op=${outcome.counts.noop} ` +
       `errored=${outcome.counts.errored}`
   )
@@ -661,9 +661,9 @@ function describeAuthError(err: unknown): string {
     }
   }
   if (err instanceof UnauthorizedError) {
-    return 'Invalid API key. Generate a fresh one in your Myme client and try again.'
+    return 'Invalid API key. Generate a fresh one in your Marfa client and try again.'
   }
-  if (err instanceof MymeError) {
+  if (err instanceof MarfaError) {
     return err.message
   }
   if (err instanceof Error) {
@@ -688,7 +688,7 @@ export function registerReindexHook(): void {
     if (currentStatus?.kind !== 'connected') return
     const config = getConfig()
     if (config.demoMode || !config.superwhisperPath) return
-    void syncNow().catch((err) => console.warn('[myme] reindex-triggered sync failed:', err))
+    void syncNow().catch((err) => console.warn('[marfa] reindex-triggered sync failed:', err))
   })
 }
 

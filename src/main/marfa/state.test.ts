@@ -9,7 +9,7 @@ vi.mock('electron', () => ({ app: { getPath: () => state.userData } }))
 import { clearState, loadState, saveState } from './state'
 
 beforeEach(() => {
-  state.userData = mkdtempSync(join(tmpdir(), 'sw-myme-state-'))
+  state.userData = mkdtempSync(join(tmpdir(), 'sw-marfa-state-'))
 })
 
 afterEach(() => {
@@ -26,14 +26,14 @@ describe('loadState', () => {
   })
 
   it('falls back to empty state on malformed JSON', () => {
-    writeFileSync(join(state.userData, 'myme-sync.json'), '{not json', 'utf-8')
+    writeFileSync(join(state.userData, 'marfa-sync.json'), '{not json', 'utf-8')
     const s = loadState()
     expect(s.recordings).toEqual({})
   })
 
   it('drops bogus recording entries (defensive parse)', () => {
     writeFileSync(
-      join(state.userData, 'myme-sync.json'),
+      join(state.userData, 'marfa-sync.json'),
       JSON.stringify({
         schemaVersion: 1,
         recordings: { ok: { hash: 'abc', itemId: 'item-1', lastPushedAt: 'x' }, bad: 'nope' },
@@ -76,11 +76,11 @@ describe('saveState', () => {
       sessions: {},
       lastFullSyncAt: null
     })
-    expect(existsSync(join(state.userData, 'myme-sync.json'))).toBe(true)
+    expect(existsSync(join(state.userData, 'marfa-sync.json'))).toBe(true)
     // Atomic write idiom: the .tmp shouldn't survive a successful write.
-    expect(existsSync(join(state.userData, 'myme-sync.json.tmp'))).toBe(false)
+    expect(existsSync(join(state.userData, 'marfa-sync.json.tmp'))).toBe(false)
     // Ensure the persisted JSON is well-formed.
-    const raw = readFileSync(join(state.userData, 'myme-sync.json'), 'utf-8')
+    const raw = readFileSync(join(state.userData, 'marfa-sync.json'), 'utf-8')
     expect(() => JSON.parse(raw)).not.toThrow()
   })
 })
@@ -88,9 +88,9 @@ describe('saveState', () => {
 describe('clearState', () => {
   it('deletes the persisted file', () => {
     saveState({ schemaVersion: 1, recordings: {}, sessions: {}, lastFullSyncAt: null })
-    expect(existsSync(join(state.userData, 'myme-sync.json'))).toBe(true)
+    expect(existsSync(join(state.userData, 'marfa-sync.json'))).toBe(true)
     clearState()
-    expect(existsSync(join(state.userData, 'myme-sync.json'))).toBe(false)
+    expect(existsSync(join(state.userData, 'marfa-sync.json'))).toBe(false)
   })
 
   it('is a noop when no file exists', () => {

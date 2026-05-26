@@ -1,5 +1,5 @@
-import { MymeError, type MymeClient, type TypeSchema } from '@mymehq/sdk'
-import type { MappingBinding, MymeMapping } from './mapping'
+import { MarfaError, type MarfaClient, type TypeSchema } from '@withmarfa/sdk'
+import type { MappingBinding, MarfaMapping } from './mapping'
 import { SUPERWHISPER_RECORDING, SUPERWHISPER_SESSION } from './schemas'
 
 /**
@@ -34,8 +34,8 @@ import { SUPERWHISPER_RECORDING, SUPERWHISPER_SESSION } from './schemas'
  * the type really is missing.
  */
 export async function ensureTypesRegistered(
-  client: MymeClient,
-  mapping: MymeMapping
+  client: MarfaClient,
+  mapping: MarfaMapping
 ): Promise<void> {
   // Collect target ids that *could* need registration. Existing-mode
   // bindings are skipped — we don't know the schema to re-register
@@ -62,8 +62,8 @@ export async function ensureTypesRegistered(
     // Bubble auth failures (the wrapping engine call will flip status);
     // log + continue for anything else so the sync attempt proceeds and
     // surfaces a clearer error on the upsert path.
-    if (err instanceof MymeError && /unauthor/i.test(err.message)) throw err
-    console.warn('[myme] types.list failed during registration probe:', err)
+    if (err instanceof MarfaError && /unauthor/i.test(err.message)) throw err
+    console.warn('[marfa] types.list failed during registration probe:', err)
     return
   }
   const presentById = new Map(existing.map((t) => [t.id, t]))
@@ -72,7 +72,7 @@ export async function ensureTypesRegistered(
     const schema = resolveSchema(binding, fallback)
     if (!schema) {
       console.warn(
-        `[myme] cannot register ${binding.typeId}: no schema available (mode=${binding.mode})`
+        `[marfa] cannot register ${binding.typeId}: no schema available (mode=${binding.mode})`
       )
       continue
     }
@@ -88,8 +88,8 @@ export async function ensureTypesRegistered(
     try {
       await client.types.register(schema)
     } catch (err) {
-      if (err instanceof MymeError && /unauthor/i.test(err.message)) throw err
-      console.warn(`[myme] register failed for ${binding.typeId}:`, err)
+      if (err instanceof MarfaError && /unauthor/i.test(err.message)) throw err
+      console.warn(`[marfa] register failed for ${binding.typeId}:`, err)
     }
   }
 }

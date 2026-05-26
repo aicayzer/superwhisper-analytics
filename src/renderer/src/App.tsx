@@ -6,7 +6,7 @@ import { toastError } from './lib/toast'
 import { router } from './routes'
 import { useConfigStore } from './state/configStore'
 import { useDataStore } from './state/dataStore'
-import { useMymeStore } from './state/mymeStore'
+import { useMarfaStore } from './state/marfaStore'
 import { useThemeStore } from './state/themeStore'
 
 /**
@@ -22,8 +22,8 @@ function App(): React.JSX.Element {
   const hydrateData = useDataStore((s) => s.hydrate)
   const clearData = useDataStore((s) => s.clearData)
   const dataLoading = useDataStore((s) => s.loading)
-  const hydrateMyme = useMymeStore((s) => s.hydrate)
-  const mymeStatus = useMymeStore((s) => s.status)
+  const hydrateMarfa = useMarfaStore((s) => s.hydrate)
+  const marfaStatus = useMarfaStore((s) => s.status)
   // Track the most-recent error string we've already surfaced so we
   // only toast on transitions, not on every render. A null entry means
   // the next non-null error is a fresh transition worth toasting.
@@ -38,10 +38,10 @@ function App(): React.JSX.Element {
   // re-emit the same error are coalesced. Cleared whenever the error
   // goes away so the next occurrence triggers again.
   useEffect(() => {
-    if (!mymeStatus) return
+    if (!marfaStatus) return
     const error =
-      mymeStatus.kind === 'disconnected' || mymeStatus.kind === 'connected'
-        ? (mymeStatus.lastError ?? null)
+      marfaStatus.kind === 'disconnected' || marfaStatus.kind === 'connected'
+        ? (marfaStatus.lastError ?? null)
         : null
 
     if (error === null) {
@@ -51,9 +51,9 @@ function App(): React.JSX.Element {
     if (lastToastedErrorRef.current === error) return
     lastToastedErrorRef.current = error
 
-    const message = mymeStatus.kind === 'disconnected' ? 'Sign-in failed' : 'Last sync failed'
+    const message = marfaStatus.kind === 'disconnected' ? 'Sign-in failed' : 'Last sync failed'
     toastError({ message, copyText: error })
-  }, [mymeStatus])
+  }, [marfaStatus])
 
   useEffect(() => {
     const mq =
@@ -78,13 +78,13 @@ function App(): React.JSX.Element {
     void hydrateConfig()
   }, [hydrateConfig])
 
-  // Pull Myme integration state once on mount — the store's `hydrated`
+  // Pull Marfa integration state once on mount — the store's `hydrated`
   // flag makes this a no-op if it's already run. Without this, every
   // Sync-tab consumer (ConnectionCard, PipelineCard)
   // sees `status: null` indefinitely and renders its loading state.
   useEffect(() => {
-    void hydrateMyme()
-  }, [hydrateMyme])
+    void hydrateMarfa()
+  }, [hydrateMarfa])
 
   // Once config is hydrated, ask main for data. Main decides what to
   // serve:

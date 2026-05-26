@@ -1,7 +1,7 @@
 import { Switch } from '@renderer/components/ui/Switch'
 import { toastError, toastSuccess } from '@renderer/lib/toast'
 import { useConfigStore } from '@renderer/state/configStore'
-import { useMymeStore } from '@renderer/state/mymeStore'
+import { useMarfaStore } from '@renderer/state/marfaStore'
 import { Code2 } from 'lucide-react'
 import { useState } from 'react'
 import { CHROME_BUTTON_WARN } from './parts/chromeButton'
@@ -24,13 +24,13 @@ export function DeveloperCard(): React.JSX.Element {
   const setDemoMode = useConfigStore((s) => s.setDemoMode)
   const devTools = useConfigStore((s) => s.devTools)
   const setDevTools = useConfigStore((s) => s.setDevTools)
-  const status = useMymeStore((s) => s.status)
-  const purgeAllData = useMymeStore((s) => s.purgeAllData)
+  const status = useMarfaStore((s) => s.status)
+  const purgeAllData = useMarfaStore((s) => s.purgeAllData)
   const [purging, setPurging] = useState(false)
 
   async function onPurge(): Promise<void> {
     const ok = window.confirm(
-      'Wipe all SuperWhisper recordings and sessions from the connected Myme tenant? Your local files are not affected.'
+      'Wipe all SuperWhisper recordings and sessions from the connected Marfa tenant? Your local files are not affected.'
     )
     if (!ok) return
     setPurging(true)
@@ -67,9 +67,9 @@ export function DeveloperCard(): React.JSX.Element {
         />
         <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] font-medium text-foreground">Purge Myme data</div>
+            <div className="text-[13px] font-medium text-foreground">Purge Marfa data</div>
             <div className="mt-0.5 text-[12px] text-muted-foreground">
-              Wipes all SuperWhisper recordings and sessions from the connected Myme tenant and
+              Wipes all SuperWhisper recordings and sessions from the connected Marfa tenant and
               clears local sync state. Your local files are not affected.
             </div>
           </div>

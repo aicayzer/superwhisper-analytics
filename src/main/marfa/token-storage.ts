@@ -1,11 +1,11 @@
-import type { TokenStorage } from '@mymehq/sdk/auth'
+import type { TokenStorage } from '@withmarfa/sdk/auth'
 import { clearCredential, readCredential, writeCredential, type OAuthTokenBundle } from './tokens'
 
 /**
  * `TokenStorage` adapter that bridges the SDK's three-method storage
  * interface to our existing `safeStorage`-backed credential file.
  *
- * The Myme app has exactly one OAuth credential at a time (single tenant,
+ * The Marfa app has exactly one OAuth credential at a time (single tenant,
  * single user), so the `key` parameter the SDK passes through is ignored —
  * we read and write the same credential file regardless. The clientId is
  * captured at construction time so `set()` can preserve it across token

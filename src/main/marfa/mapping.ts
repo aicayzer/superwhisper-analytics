@@ -1,9 +1,9 @@
 import { createHash } from 'crypto'
-import type { TypeSchema } from '@mymehq/sdk'
+import type { TypeSchema } from '@withmarfa/sdk'
 import { SUPERWHISPER_RECORDING, SUPERWHISPER_SESSION } from './schemas'
 
 /**
- * Mapping config — what local Superwhisper data maps to in Myme.
+ * Mapping config — what local Superwhisper data maps to in Marfa.
  *
  * Two source kinds (recording, session); each binds to a target type
  * (bundled / existing / authored) and a field map. The field map is the
@@ -77,7 +77,7 @@ export interface MappingBinding {
   authoredSchema?: TypeSchema
 }
 
-export interface MymeMapping {
+export interface MarfaMapping {
   recording: MappingBinding
   session: MappingBinding
 }
@@ -85,7 +85,7 @@ export interface MymeMapping {
 /** Source kind a binding describes. */
 export type SourceKind = 'recording' | 'session'
 
-// Plain-English label helpers live in `@shared/myme-labels` so the
+// Plain-English label helpers live in `@shared/marfa-labels` so the
 // renderer can import them without dragging main-process code into
 // its bundle. Re-export here so main-process callers can grab them
 // in one stop.
@@ -94,7 +94,7 @@ export {
   listRecordingSourceLabels,
   listSessionSourceLabels,
   type SourceFieldLabel
-} from '@shared/myme-labels'
+} from '@shared/marfa-labels'
 
 // ---------------------------------------------------------------------------
 // Bundled defaults
@@ -139,7 +139,7 @@ export function defaultBundledSessionBinding(): MappingBinding {
   }
 }
 
-export function defaultMapping(): MymeMapping {
+export function defaultMapping(): MarfaMapping {
   return {
     recording: defaultBundledRecordingBinding(),
     session: defaultBundledSessionBinding()
@@ -163,7 +163,7 @@ export function defaultMapping(): MymeMapping {
  * Idempotent. Returns the input reference unchanged when nothing
  * needed migrating.
  */
-export function migrateRecordingMapping(mapping: MymeMapping): MymeMapping {
+export function migrateRecordingMapping(mapping: MarfaMapping): MarfaMapping {
   const recording = mapping.recording
   const hasStaleRef = Object.values(recording.fieldMap).some(
     (ref) => ref.kind === 'source' && (ref.field as string) === 'recording.device'

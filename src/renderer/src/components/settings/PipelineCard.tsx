@@ -1,7 +1,7 @@
 import { Switch } from '@renderer/components/ui/Switch'
 import { useConfigStore } from '@renderer/state/configStore'
 import { useDataStore } from '@renderer/state/dataStore'
-import { useMymeStore } from '@renderer/state/mymeStore'
+import { useMarfaStore } from '@renderer/state/marfaStore'
 import { cn } from '@renderer/lib/cn'
 import { Layers, Mic } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -31,7 +31,7 @@ export function PipelineCard({ kind }: PipelineCardProps): React.JSX.Element {
     kind === 'recording'
       ? {
           title: 'Recordings',
-          subtitle: "Push each transcript to Myme as it's saved.",
+          subtitle: "Push each transcript to Marfa as it's saved.",
           icon: Mic
         }
       : {
@@ -47,8 +47,8 @@ export function PipelineCard({ kind }: PipelineCardProps): React.JSX.Element {
     kind === 'recording' ? (s) => s.setRecordingPipelineEnabled : (s) => s.setSessionPipelineEnabled
   )
 
-  const mapping = useMymeStore((s) => s.mapping)
-  const setMapping = useMymeStore((s) => s.setMapping)
+  const mapping = useMarfaStore((s) => s.mapping)
+  const setMapping = useMarfaStore((s) => s.setMapping)
   const binding = mapping?.[kind] ?? null
 
   function updateBinding(next: MappingBinding): void {
@@ -111,8 +111,8 @@ function SessionGapInheritedRow(): React.JSX.Element {
 }
 
 function ModesSection(): React.JSX.Element {
-  const modeFilter = useMymeStore((s) => s.modeFilter)
-  const setModeFilter = useMymeStore((s) => s.setModeFilter)
+  const modeFilter = useMarfaStore((s) => s.modeFilter)
+  const setModeFilter = useMarfaStore((s) => s.setModeFilter)
   const recordings = useDataStore((s) => s.recordings)
 
   // Compute mode counts from the local cache; show the top-8 by count

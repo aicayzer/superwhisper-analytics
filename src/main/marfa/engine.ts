@@ -1,19 +1,19 @@
 import os from 'os'
-import { MymeError, UnauthorizedError, ValidationError, type CreateItemInput } from '@mymehq/sdk'
+import { MarfaError, UnauthorizedError, ValidationError, type CreateItemInput } from '@withmarfa/sdk'
 import type { Recording } from '@shared/types'
 import { hydrate } from '../cache'
 import { getConfig } from '../config'
 import { getClient, invalidateClient } from './client'
-import { defaultMapping, type MymeMapping } from './mapping'
+import { defaultMapping, type MarfaMapping } from './mapping'
 import { hashProjection, projectRecording, projectSession } from './projection'
 import { ensureTypesRegistered } from './registration'
 import { groupIntoSessions } from './sessions'
 import { loadState, saveState, type SyncState, type SyncStateEntry } from './state'
 
 /**
- * Sync engine — pushes the local recording set into a Myme tenant.
+ * Sync engine — pushes the local recording set into a Marfa tenant.
  *
- * Diff semantics from [[Myme integration — May 2026]] §"How it writes":
+ * Diff semantics from [[Marfa integration — May 2026]] §"How it writes":
  *
  *   - in current ∧ ¬state           → bulk-upsert (created)
  *   - in current ∧ state ∧ Δhash    → bulk-upsert (updated)
@@ -30,7 +30,7 @@ import { loadState, saveState, type SyncState, type SyncStateEntry } from './sta
  */
 
 /**
- * How many `items.upsert` requests run concurrently against Myme.
+ * How many `items.upsert` requests run concurrently against Marfa.
  *
  * `items.bulk` is admin-only — see the running log. For a member-role
  * credential we drive N parallel singular upserts instead. 10 keeps us
@@ -86,7 +86,7 @@ export interface SyncOptions {
    *  recordings + sessions into. Defaults to the bundled mapping when
    *  omitted (used by tests; production threads the persisted mapping
    *  in from `index.ts`). */
-  mapping?: MymeMapping
+  mapping?: MarfaMapping
   /** Optional mode filter — only sync recordings whose `modeName` is
    *  in this set. `null` / omit → no filter. Empty array → no
    *  recordings sync (degenerate but legal: the renderer's "select all"
@@ -125,8 +125,8 @@ export async function syncRun(opts: SyncOptions = {}): Promise<SyncOutcome> {
   // they DON'T trash previously-synced items — flipping a pipeline off
   // is "no further activity", not "regress".
   const appConfig = getConfig()
-  const recordingPipelineEnabled = appConfig.myme.recordingPipelineEnabled
-  const sessionPipelineEnabled = appConfig.myme.sessionPipelineEnabled
+  const recordingPipelineEnabled = appConfig.marfa.recordingPipelineEnabled
+  const sessionPipelineEnabled = appConfig.marfa.sessionPipelineEnabled
   const sessionGapMinutes = appConfig.sessionGapThresholdMinutes
 
   // Pre-flight: make sure the mapping's target types exist server-side.
@@ -145,7 +145,7 @@ export async function syncRun(opts: SyncOptions = {}): Promise<SyncOutcome> {
         loadState()
       )
     }
-    console.warn('[myme] type registration failed:', err)
+    console.warn('[marfa] type registration failed:', err)
     // Fall through — the upsert will surface the real error.
   }
 
@@ -160,7 +160,7 @@ export async function syncRun(opts: SyncOptions = {}): Promise<SyncOutcome> {
   // Drop recordings with no transcript content. Superwhisper writes a
   // meta.json with an empty `result` for failed captures (mic glitch,
   // background-noise rejection, user-aborted before transcription).
-  // These have nothing useful to land in Myme, AND they'd fail server-
+  // These have nothing useful to land in Marfa, AND they'd fail server-
   // side validation: the bundled type inherits from `core.note`, where
   // `body` is `required: true` — projecting `body: ''` drops the entry
   // in `buildProperties`, leaving a payload that 400s on `/items`. A
@@ -286,7 +286,7 @@ export async function syncRun(opts: SyncOptions = {}): Promise<SyncOutcome> {
       }
       counts.errored += 1
       lastError = describeError(err)
-      console.warn(`[myme] upsert failed for ${item.sourceId}:`, err)
+      console.warn(`[marfa] upsert failed for ${item.sourceId}:`, err)
     } finally {
       processed += 1
       if (processed % UPSERT_CONCURRENCY === 0 || processed === toUpsert.length) {
@@ -353,13 +353,13 @@ export async function syncRun(opts: SyncOptions = {}): Promise<SyncOutcome> {
       // 404 on the item id means it's already gone — fine, treat as a
       // successful soft-delete and drop from state. Other errors stay
       // tracked so we retry next pass.
-      if (err instanceof MymeError && /not.?found|404/i.test(err.message)) {
+      if (err instanceof MarfaError && /not.?found|404/i.test(err.message)) {
         softDeletedSourceIds.add(sourceId)
         continue
       }
       counts.errored += 1
       lastError = describeError(err)
-      console.warn(`[myme] soft-delete failed for ${sourceId}:`, err)
+      console.warn(`[marfa] soft-delete failed for ${sourceId}:`, err)
     }
   }
   if (cancelled) {
@@ -490,7 +490,7 @@ async function syncSessions(opts: {
   state: SyncState
   recordingIds: Record<string, SyncStateEntry>
   pushedAt: string
-  binding: MymeMapping['session']
+  binding: MarfaMapping['session']
   /** Gap (minutes) that defines a session boundary. Threaded in from
    *  `syncRun` so the engine reads it once per run and the test path
    *  can pass it explicitly without going through electron config. */
@@ -589,7 +589,7 @@ async function syncSessions(opts: {
       }
       out.errored += 1
       out.error = err instanceof Error ? err.message : 'Unknown error.'
-      console.warn(`[myme] session upsert failed for ${item.sourceId}:`, err)
+      console.warn(`[marfa] session upsert failed for ${item.sourceId}:`, err)
     }
   }
   onProgress?.({ phase: 'sessions', processed: toUpsert.length, total: toUpsert.length })
@@ -613,13 +613,13 @@ async function syncSessions(opts: {
         out.authFailed = true
         return out
       }
-      if (err instanceof MymeError && /not.?found|404/i.test(err.message)) {
+      if (err instanceof MarfaError && /not.?found|404/i.test(err.message)) {
         delete out.nextSessions[sourceId]
         continue
       }
       out.errored += 1
       out.error = err instanceof Error ? err.message : out.error
-      console.warn(`[myme] session soft-delete failed for ${sourceId}:`, err)
+      console.warn(`[marfa] session soft-delete failed for ${sourceId}:`, err)
     }
   }
 
@@ -645,7 +645,7 @@ function failAuth(
     ok: false,
     finishedAt: null,
     counts,
-    error: 'Authentication failed — reconnect to Myme.',
+    error: 'Authentication failed — reconnect to Marfa.',
     skipped: null
   }
 }
@@ -671,7 +671,7 @@ function failValidation(
 }
 
 function describeError(err: unknown): string {
-  if (err instanceof MymeError) return err.message
+  if (err instanceof MarfaError) return err.message
   if (err instanceof Error) return err.message
   return 'Unknown error.'
 }

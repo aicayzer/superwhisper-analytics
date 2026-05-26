@@ -1,21 +1,21 @@
 import { ipcRenderer } from 'electron'
 import type { HydratePayload } from '@shared/types'
-import type { MymeMapping } from '../main/myme/mapping'
+import type { MarfaMapping } from '../main/marfa/mapping'
 
 export type {
-  MymeMapping,
+  MarfaMapping,
   MappingBinding,
   FieldMap,
   SourceFieldRef,
   RecordingSourceField,
   SessionSourceField,
   SourceKind
-} from '../main/myme/mapping'
+} from '../main/marfa/mapping'
 // Runtime helpers for plain-English source-field labels live in
-// `@shared/myme-labels` (renderer-safe — no electron/SDK imports). Type
+// `@shared/marfa-labels` (renderer-safe — no electron/SDK imports). Type
 // `SourceFieldLabel` is re-exported here from the same module so a
 // caller can grab the type alongside the preload contract.
-export type { SourceFieldLabel } from '@shared/myme-labels'
+export type { SourceFieldLabel } from '@shared/marfa-labels'
 
 /**
  * Single source of truth for the renderer ↔ main IPC surface.
@@ -60,21 +60,21 @@ export interface Config {
   devTools: boolean
   /** Gap (in minutes) that defines a session boundary at sync time.
    *  Two recordings whose `datetime` values are within this window
-   *  group into the same `superwhisper.session` Myme item; a gap
+   *  group into the same `superwhisper.session` Marfa item; a gap
    *  larger than this starts a new session. Default 30 mirrors the
    *  long-standing engine default. Local-only; reading code is
-   *  `src/main/myme/engine.ts`. */
+   *  `src/main/marfa/engine.ts`. */
   sessionGapThresholdMinutes: number
-  /** Optional Myme integration settings. The endpoint URL is plain
+  /** Optional Marfa integration settings. The endpoint URL is plain
    *  config; OAuth tokens live in encrypted storage via Electron's
    *  safeStorage, sync state in its own JSON file. */
-  myme: {
+  marfa: {
     endpoint: string
-    /** Active mapping config — which Myme type each source kind binds
+    /** Active mapping config — which Marfa type each source kind binds
      *  to, plus the field map for projection. Defaults to the bundled
      *  superwhisper.* types. Older configs without a `mapping` block
      *  default to the bundled mapping on first read. */
-    mapping: MymeMapping
+    mapping: MarfaMapping
     /** Optional Superwhisper-mode filter — recordings whose `modeName`
      *  is in this list are the only ones that sync. `null` = no
      *  filter; empty array is legal but yields zero recordings. */
@@ -116,9 +116,9 @@ export interface ConfigStatus {
   devTools: boolean
   /** See Config.sessionGapThresholdMinutes. */
   sessionGapThresholdMinutes: number
-  /** See Config.myme.recordingPipelineEnabled. */
+  /** See Config.marfa.recordingPipelineEnabled. */
   recordingPipelineEnabled: boolean
-  /** See Config.myme.sessionPipelineEnabled. */
+  /** See Config.marfa.sessionPipelineEnabled. */
   sessionPipelineEnabled: boolean
 }
 
@@ -139,14 +139,14 @@ export type UpdaterStatus =
   | { kind: 'error'; message: string }
 
 /**
- * Status of the optional Myme integration. Mirrors the implementation in
- * `src/main/myme/index.ts`; lives here so the IPC contract is one place.
+ * Status of the optional Marfa integration. Mirrors the implementation in
+ * `src/main/marfa/index.ts`; lives here so the IPC contract is one place.
  *
  * The renderer composes the "disabled" UX (when demo mode is on or no
  * recordings path is set) from `configStore` — main always reports the
  * sync engine's actual state. Card states the user sees:
  *
- *   - `disconnected`              → endpoint + "Connect to Myme" CTA
+ *   - `disconnected`              → endpoint + "Connect to Marfa" CTA
  *   - `connecting` (mode: device) → user-code + "Verify in browser" pane,
  *                                   with a "use API key instead" link
  *   - `connecting` (mode: api-key)→ API-key paste-and-verify pane
@@ -158,12 +158,12 @@ export type UpdaterStatus =
  * The API-key paste path stays as a dev/escape hatch — surfaced via the
  * "use API key instead" link on the device-flow connecting pane.
  * Tokens are encrypted via `safeStorage` and persisted to
- * `<userData>/myme-credential.enc`.
+ * `<userData>/marfa-credential.enc`.
  */
-export type MymeSyncPhase = 'preparing' | 'recordings' | 'sessions'
+export type MarfaSyncPhase = 'preparing' | 'recordings' | 'sessions'
 
 /**
- * Identity payload returned by `myme.probeConnection`. On success, the
+ * Identity payload returned by `marfa.probeConnection`. On success, the
  * card surfaces the user's email + role in the connection header; on
  * failure, the error string lands inline.
  */
@@ -180,7 +180,7 @@ export type ProbeResult =
 
 /**
  * Compact summary of a server-side type, returned by
- * `myme.listTypes()`. Enough to render a picker (id + label +
+ * `marfa.listTypes()`. Enough to render a picker (id + label +
  * description) and an auto-pair preview (field names), without pulling
  * the full SDK `TypeSchema` shape into the renderer.
  */
@@ -192,7 +192,7 @@ export interface TypeSummary {
   fields: string[]
 }
 
-export type MymeStatus =
+export type MarfaStatus =
   | {
       kind: 'disconnected'
       endpoint: string
@@ -231,7 +231,7 @@ export type MymeStatus =
       /** Set after a failed sync; cleared on the next success. */
       lastError: string | null
       /** Number of recordings tracked in local sync state — i.e. how
-       *  many have been successfully pushed to Myme. Equal to the
+       *  many have been successfully pushed to Marfa. Equal to the
        *  size of `state.recordings` in the engine. */
       syncedRecordings: number
       /** Same shape, for sessions. */
@@ -245,7 +245,7 @@ export type MymeStatus =
   | {
       kind: 'syncing'
       endpoint: string
-      phase: MymeSyncPhase
+      phase: MarfaSyncPhase
       processed: number
       total: number
     }
@@ -329,79 +329,79 @@ export const api = {
     }
   },
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:openExternal', url),
-  myme: {
+  marfa: {
     /** Current sync-engine status. The renderer composes the
      *  "disabled" state from configStore (demoMode / null path); main
      *  always reports `disconnected` / `connected` / etc. */
-    status: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:status'),
-    /** Persist a new Myme endpoint URL. Returns the updated status. */
-    setEndpoint: (url: string): Promise<MymeStatus> => ipcRenderer.invoke('myme:setEndpoint', url),
+    status: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:status'),
+    /** Persist a new Marfa endpoint URL. Returns the updated status. */
+    setEndpoint: (url: string): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:setEndpoint', url),
     /** Default connect path — initiates the OAuth device flow against
      *  the configured endpoint. Returns a `connecting` (mode: 'device')
      *  status carrying the user code + verification URI; the renderer
      *  shows that, and a background poll resolves to `connected` on
      *  user approval (push lands via `onStatus`). */
-    connect: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:connect'),
+    connect: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:connect'),
     /** Dev/escape-hatch path: transition the card into the API-key
      *  paste pane. Linked from the device-flow connecting pane via
      *  "use API key instead". */
-    useApiKey: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:useApiKey'),
+    useApiKey: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:useApiKey'),
     /** Verify the supplied API key against the current endpoint and, on
      *  success, encrypt + persist it. Resolves with the new status —
      *  `connected` on success, `disconnected` with `lastError` set on
      *  failure. */
-    submitApiKey: (key: string): Promise<MymeStatus> =>
-      ipcRenderer.invoke('myme:submitApiKey', key),
+    submitApiKey: (key: string): Promise<MarfaStatus> =>
+      ipcRenderer.invoke('marfa:submitApiKey', key),
     /** Cancel an in-progress connect attempt (device-flow polling or
      *  API-key pane). Falls back to `disconnected`. */
-    cancelConnect: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:cancelConnect'),
+    cancelConnect: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:cancelConnect'),
     /** Revoke the persisted token + clear sync state. */
-    disconnect: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:disconnect'),
+    disconnect: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:disconnect'),
     /** Manual sync trigger. Returns when the sync completes (success
      *  or otherwise); intermediate progress lands via `onStatus`. */
-    syncNow: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:syncNow'),
+    syncNow: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:syncNow'),
     /** Abort the currently-running sync. Returns the post-cancel
      *  status (typically `connected` with `lastError = 'Cancelled'`).
      *  No-op when nothing is in flight. */
-    cancelSync: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:cancelSync'),
+    cancelSync: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:cancelSync'),
     /** Run a small dry-run sync against the 5 most recent recordings.
      *  Useful for sanity-checking the integration without touching the
      *  full corpus. Skips soft-delete and session derivation while the
      *  cap is in effect. */
-    testSync: (): Promise<MymeStatus> => ipcRenderer.invoke('myme:testSync'),
+    testSync: (): Promise<MarfaStatus> => ipcRenderer.invoke('marfa:testSync'),
     /** Developer affordance — wipe all `superwhisper.*` items from the
      *  connected tenant and clear the local sync state so the next sync
      *  re-mints everything. No confirmation dialog at this layer; the
      *  caller (Settings → Developer) renders the user-facing prompt. */
     purgeAllData: (): Promise<
       { ok: true; recordings: number; sessions: number } | { ok: false; error: string }
-    > => ipcRenderer.invoke('myme:purgeAllData'),
+    > => ipcRenderer.invoke('marfa:purgeAllData'),
     /** Read the persisted mapping config. */
-    getMapping: (): Promise<MymeMapping> => ipcRenderer.invoke('myme:getMapping'),
+    getMapping: (): Promise<MarfaMapping> => ipcRenderer.invoke('marfa:getMapping'),
     /** Persist a new mapping. Resets the sync state so the next pass
      *  treats every recording as new under the fresh fingerprints. */
-    setMapping: (mapping: MymeMapping): Promise<MymeMapping> =>
-      ipcRenderer.invoke('myme:setMapping', mapping),
+    setMapping: (mapping: MarfaMapping): Promise<MarfaMapping> =>
+      ipcRenderer.invoke('marfa:setMapping', mapping),
     /** Read the persisted mode filter. `null` = no filter. */
-    getModeFilter: (): Promise<string[] | null> => ipcRenderer.invoke('myme:getModeFilter'),
+    getModeFilter: (): Promise<string[] | null> => ipcRenderer.invoke('marfa:getModeFilter'),
     /** Persist the Superwhisper-mode filter. `null` clears it. */
     setModeFilter: (modes: string[] | null): Promise<string[] | null> =>
-      ipcRenderer.invoke('myme:setModeFilter', modes),
+      ipcRenderer.invoke('marfa:setModeFilter', modes),
     /** Probe the configured endpoint with the current credential.
      *  Backs the "Test connection" button. */
-    probeConnection: (): Promise<ProbeResult> => ipcRenderer.invoke('myme:probeConnection'),
+    probeConnection: (): Promise<ProbeResult> => ipcRenderer.invoke('marfa:probeConnection'),
     /** List the types registered on the server. `null` on failure. */
-    listTypes: (): Promise<TypeSummary[] | null> => ipcRenderer.invoke('myme:listTypes'),
+    listTypes: (): Promise<TypeSummary[] | null> => ipcRenderer.invoke('marfa:listTypes'),
     /** Register a user-authored type schema. Returns the persisted
      *  schema on success; `null` on failure (renderer can re-probe via
      *  `listTypes` to see what happened). */
     registerType: (schema: unknown): Promise<unknown> =>
-      ipcRenderer.invoke('myme:registerType', schema),
+      ipcRenderer.invoke('marfa:registerType', schema),
     /** Subscribe to status changes from the sync engine. */
-    onStatus: (handler: (status: MymeStatus) => void): Unsubscribe => {
-      const listener = (_e: unknown, payload: MymeStatus): void => handler(payload)
-      ipcRenderer.on('myme:status', listener)
-      return () => ipcRenderer.removeListener('myme:status', listener)
+    onStatus: (handler: (status: MarfaStatus) => void): Unsubscribe => {
+      const listener = (_e: unknown, payload: MarfaStatus): void => handler(payload)
+      ipcRenderer.on('marfa:status', listener)
+      return () => ipcRenderer.removeListener('marfa:status', listener)
     }
   }
 }

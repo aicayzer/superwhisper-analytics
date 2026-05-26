@@ -3,16 +3,16 @@ import { join } from 'path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
-import { registerReindexHook } from './myme'
+import { registerReindexHook } from './marfa'
 import { registerSwProtocolHandler, registerSwSchemeAsPrivileged } from './protocol'
 import { disableWatch } from './watcher'
 import { getConfig } from './config'
 
-// Local Myme install build: redirect the app name + userData dir so this
+// Local Marfa install build: redirect the app name + userData dir so this
 // build coexists with an installed v0.2.x release without sharing config,
-// Myme tokens, or sync state. Must run before any module reads userData.
-app.setName('superwhisper-analytics-myme')
-app.setPath('userData', join(app.getPath('appData'), 'superwhisper-analytics-myme'))
+// Marfa tokens, or sync state. Must run before any module reads userData.
+app.setName('superwhisper-analytics-marfa')
+app.setPath('userData', join(app.getPath('appData'), 'superwhisper-analytics-marfa'))
 
 // Privileged scheme registration must happen BEFORE app.whenReady — the
 // renderer's session inherits these privileges at startup. Doing this at
@@ -55,7 +55,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  electronApp.setAppUserModelId('me.cyzr.superwhisper-analytics-myme')
+  electronApp.setAppUserModelId('me.cyzr.superwhisper-analytics-marfa')
 
   // In dev, the dock icon comes from Electron's bundled framework .app —
   // not from build/icon.icns (which only applies to packaged builds).
@@ -70,15 +70,15 @@ app.whenReady().then(() => {
 
   registerIpcHandlers()
   registerSwProtocolHandler()
-  // Light up the optional Myme integration's reindex hook so a sync
+  // Light up the optional Marfa integration's reindex hook so a sync
   // fires whenever the recording set changes. Stays inert until the
-  // user connects via Settings → Integrations → Myme.
+  // user connects via Settings → Integrations → Marfa.
   registerReindexHook()
 
   createWindow()
 
-  // Auto-updater intentionally disabled for the local Myme install build —
-  // the upstream release channel ships v0.2.x without Myme code.
+  // Auto-updater intentionally disabled for the local Marfa install build —
+  // the upstream release channel ships v0.2.x without Marfa code.
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

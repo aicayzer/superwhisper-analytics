@@ -37,7 +37,7 @@ interface ConfigState {
   autoHideSidebar: boolean
   /** When true, DevTools are open. Persisted across restarts. */
   devTools: boolean
-  /** Gap in minutes that defines a session boundary at Myme sync time.
+  /** Gap in minutes that defines a session boundary at Marfa sync time.
    *  Surfaced in Settings → Sync → Sessions pipeline. */
   sessionGapThresholdMinutes: number
   /** When false, the Recordings sync pipeline is paused — no upserts,

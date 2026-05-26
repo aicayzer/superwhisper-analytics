@@ -1,5 +1,5 @@
-appId: me.cyzr.superwhisper-analytics-myme
-productName: SuperWhisper Analytics (Myme)
+appId: me.cyzr.superwhisper-analytics-marfa
+productName: SuperWhisper Analytics (Marfa)
 directories:
   buildResources: build
 files:
@@ -30,5 +30,5 @@ mac:
 dmg:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
-# publish stanza intentionally removed for the local Myme install build —
+# publish stanza intentionally removed for the local Marfa install build —
 # no latest-mac.yml is produced and auto-update is disabled in main.ts.

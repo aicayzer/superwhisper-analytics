@@ -18,7 +18,7 @@ import { dirname, join } from 'path'
  * isn't needed.
  */
 
-const STATE_FILE = 'myme-sync.json'
+const STATE_FILE = 'marfa-sync.json'
 const SCHEMA_VERSION = 1
 
 export interface SyncStateEntry {
@@ -58,7 +58,7 @@ function emptyState(): SyncState {
 }
 
 /** Read the sync state from disk. Returns an empty state if the file
- *  is missing or unreadable; never throws — Myme is optional. */
+ *  is missing or unreadable; never throws — Marfa is optional. */
 export function loadState(): SyncState {
   const path = filePath()
   if (!existsSync(path)) return emptyState()
@@ -73,7 +73,7 @@ export function loadState(): SyncState {
       lastFullSyncAt: typeof parsed.lastFullSyncAt === 'string' ? parsed.lastFullSyncAt : null
     }
   } catch (err) {
-    console.warn('[myme] failed to read sync state, starting fresh:', err)
+    console.warn('[marfa] failed to read sync state, starting fresh:', err)
     return emptyState()
   }
 }
@@ -88,14 +88,14 @@ export function saveState(state: SyncState): boolean {
     renameSync(tmp, path)
     return true
   } catch (err) {
-    console.warn('[myme] failed to write sync state:', err)
+    console.warn('[marfa] failed to write sync state:', err)
     return false
   }
 }
 
 /** Delete the sync-state file — used on disconnect so a fresh connect
  *  starts with an empty state map (every recording looks new to the
- *  diff). The natural-key upsert in Myme makes the resulting full push
+ *  diff). The natural-key upsert in Marfa makes the resulting full push
  *  a bandwidth cost, not a correctness one. */
 export function clearState(): void {
   const path = filePath()
@@ -103,7 +103,7 @@ export function clearState(): void {
     try {
       unlinkSync(path)
     } catch (err) {
-      console.warn('[myme] failed to delete sync state:', err)
+      console.warn('[marfa] failed to delete sync state:', err)
     }
   }
 }

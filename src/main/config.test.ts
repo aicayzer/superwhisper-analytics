@@ -185,22 +185,22 @@ describe('settings-redesign migrations', () => {
       configFile(),
       JSON.stringify({
         superwhisperPath: '/tmp/x',
-        myme: { endpoint: 'https://staging.myme.so' }
+        marfa: { endpoint: 'https://staging.marfa.so' }
       }),
       'utf-8'
     )
     const config = getConfig()
     expect(config.sessionGapThresholdMinutes).toBe(30)
-    expect(config.myme.recordingPipelineEnabled).toBe(true)
-    expect(config.myme.sessionPipelineEnabled).toBe(true)
+    expect(config.marfa.recordingPipelineEnabled).toBe(true)
+    expect(config.marfa.sessionPipelineEnabled).toBe(true)
   })
 
   it('preserves persisted pipeline-disabled flags across reloads', () => {
     writeFileSync(
       configFile(),
       JSON.stringify({
-        myme: {
-          endpoint: 'https://staging.myme.so',
+        marfa: {
+          endpoint: 'https://staging.marfa.so',
           recordingPipelineEnabled: false,
           sessionPipelineEnabled: false
         }
@@ -208,8 +208,8 @@ describe('settings-redesign migrations', () => {
       'utf-8'
     )
     const config = getConfig()
-    expect(config.myme.recordingPipelineEnabled).toBe(false)
-    expect(config.myme.sessionPipelineEnabled).toBe(false)
+    expect(config.marfa.recordingPipelineEnabled).toBe(false)
+    expect(config.marfa.sessionPipelineEnabled).toBe(false)
   })
 
   it('clamps a stored session-gap to the [1, 120] range', () => {
@@ -228,14 +228,14 @@ describe('settings-redesign migrations', () => {
   it('persists a round-trip set via setConfig', () => {
     setConfig({ sessionGapThresholdMinutes: 45 })
     setConfig({
-      myme: {
-        ...getConfig().myme,
+      marfa: {
+        ...getConfig().marfa,
         recordingPipelineEnabled: false
       }
     })
     const reloaded = getConfig()
     expect(reloaded.sessionGapThresholdMinutes).toBe(45)
-    expect(reloaded.myme.recordingPipelineEnabled).toBe(false)
-    expect(reloaded.myme.sessionPipelineEnabled).toBe(true)
+    expect(reloaded.marfa.recordingPipelineEnabled).toBe(false)
+    expect(reloaded.marfa.sessionPipelineEnabled).toBe(true)
   })
 })

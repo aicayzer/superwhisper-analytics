@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { homedir } from 'os'
 import { dirname, join } from 'path'
 import { DEFAULT_FILLER_PHRASES, normalisePhrases } from '@shared/text-metrics'
-import { defaultMapping, migrateRecordingMapping, type MymeMapping } from './myme/mapping'
-import { DEFAULT_GAP_THRESHOLD_MINUTES } from './myme/sessions'
+import { defaultMapping, migrateRecordingMapping, type MarfaMapping } from './marfa/mapping'
+import { DEFAULT_GAP_THRESHOLD_MINUTES } from './marfa/sessions'
 import type { Config } from '../preload/api'
 
 /**
@@ -23,7 +23,7 @@ const CANDIDATE_PATHS = [
   join(homedir(), 'Services/superwhisper/recordings')
 ]
 
-const DEFAULT_MYME_ENDPOINT = 'https://staging.myme.so'
+const DEFAULT_MARFA_ENDPOINT = 'https://staging.marfa.so'
 
 function defaultConfig(): Config {
   return {
@@ -35,8 +35,8 @@ function defaultConfig(): Config {
     autoHideSidebar: true,
     devTools: false,
     sessionGapThresholdMinutes: DEFAULT_GAP_THRESHOLD_MINUTES,
-    myme: {
-      endpoint: DEFAULT_MYME_ENDPOINT,
+    marfa: {
+      endpoint: DEFAULT_MARFA_ENDPOINT,
       mapping: defaultMapping(),
       modeFilter: null,
       recordingPipelineEnabled: true,
@@ -76,13 +76,13 @@ export function getConfig(): Config {
       const missing = DEFAULT_FILLER_PHRASES.filter((p) => !known.has(p.toLowerCase()))
       return missing.length === 0 ? persisted : normalisePhrases([...persisted, ...missing])
     })()
-    // Additive migration: pre-Myme configs have no `myme` block; default
+    // Additive migration: pre-Marfa configs have no `marfa` block; default
     // the endpoint to staging on first read so the Settings card has a
     // sensible value to display without forcing the user to type it in.
-    const mymeEndpoint =
-      typeof parsed.myme?.endpoint === 'string' && parsed.myme.endpoint.length > 0
-        ? parsed.myme.endpoint
-        : DEFAULT_MYME_ENDPOINT
+    const marfaEndpoint =
+      typeof parsed.marfa?.endpoint === 'string' && parsed.marfa.endpoint.length > 0
+        ? parsed.marfa.endpoint
+        : DEFAULT_MARFA_ENDPOINT
     // Additive migration: configs pre-dating the mapping work have no
     // `mapping` block. Drop in the bundled default so the engine has a
     // working mapping to project against from the very first sync.
@@ -91,18 +91,18 @@ export function getConfig(): Config {
     // `recording.device` → `recording.input_device` so installs from
     // before the rename project the device value into the new shape
     // instead of silently dropping it.
-    const mymeMapping = isPlainObject(parsed.myme?.mapping)
-      ? migrateRecordingMapping(parsed.myme.mapping as MymeMapping)
+    const marfaMapping = isPlainObject(parsed.marfa?.mapping)
+      ? migrateRecordingMapping(parsed.marfa.mapping as MarfaMapping)
       : defaultMapping()
-    const rawModeFilter: unknown = parsed.myme?.modeFilter
-    const mymeModeFilter: string[] | null = Array.isArray(rawModeFilter)
+    const rawModeFilter: unknown = parsed.marfa?.modeFilter
+    const marfaModeFilter: string[] | null = Array.isArray(rawModeFilter)
       ? rawModeFilter.filter((s: unknown): s is string => typeof s === 'string')
       : null
     // Additive migration: pipeline toggles default to true for installs
     // that pre-date the per-pipeline setting. Reading `=== false` rather
     // than `!== true` so the absence path (`undefined`) lands on `true`.
-    const recordingPipelineEnabled = parsed.myme?.recordingPipelineEnabled !== false
-    const sessionPipelineEnabled = parsed.myme?.sessionPipelineEnabled !== false
+    const recordingPipelineEnabled = parsed.marfa?.recordingPipelineEnabled !== false
+    const sessionPipelineEnabled = parsed.marfa?.sessionPipelineEnabled !== false
     // Additive migration: session-gap threshold default mirrors the
     // engine's long-standing default. Range-clamped to keep the
     // settings UI's stepper in a sensible bracket.
@@ -122,10 +122,10 @@ export function getConfig(): Config {
       autoHideSidebar: parsed.autoHideSidebar !== false,
       devTools: parsed.devTools === true,
       sessionGapThresholdMinutes: sessionGap,
-      myme: {
-        endpoint: mymeEndpoint,
-        mapping: mymeMapping,
-        modeFilter: mymeModeFilter,
+      marfa: {
+        endpoint: marfaEndpoint,
+        mapping: marfaMapping,
+        modeFilter: marfaModeFilter,
         recordingPipelineEnabled,
         sessionPipelineEnabled
       }

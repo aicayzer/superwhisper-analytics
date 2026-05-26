@@ -74,5 +74,5 @@ outside the wrapper + `components/ui/sonner.tsx`.
   both transition the card — no toast.
 
 The single transition watcher lives in `App.tsx` (`lastToastedErrorRef`)
-and observes `useMymeStore().status` for `disconnected.lastError` /
+and observes `useMarfaStore().status` for `disconnected.lastError` /
 `connected.lastError` changes.

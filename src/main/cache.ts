@@ -49,11 +49,11 @@ function clear(): void {
 }
 
 /**
- * Subscribers invoked after every `rescan()` returns. Used by the Myme
+ * Subscribers invoked after every `rescan()` returns. Used by the Marfa
  * integration to kick off a fire-and-forget sync whenever the
  * recording set changes — either via the fs.watch cascade or a manual
  * Reindex. Plain array of callbacks rather than an EventEmitter to keep
- * the surface small and explicit; the Myme module is the only consumer
+ * the surface small and explicit; the Marfa module is the only consumer
  * today.
  *
  * Listeners run with the freshly-built payload (errors and all) so they

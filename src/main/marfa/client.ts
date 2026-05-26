@@ -1,11 +1,11 @@
-import { MymeClient } from '@mymehq/sdk'
-import { StoredTokenProvider } from '@mymehq/sdk/auth'
+import { MarfaClient } from '@withmarfa/sdk'
+import { StoredTokenProvider } from '@withmarfa/sdk/auth'
 import { getConfig } from '../config'
 import { readCredential } from './tokens'
 import { SafeStorageTokenStorage } from './token-storage'
 
 /**
- * Cached `MymeClient` instance built from the persisted endpoint + the
+ * Cached `MarfaClient` instance built from the persisted endpoint + the
  * decrypted credential. Invalidated whenever the credential is cleared
  * (on disconnect) or the endpoint changes (`setEndpoint`).
  *
@@ -23,7 +23,7 @@ import { SafeStorageTokenStorage } from './token-storage'
  *     existing `safeStorage`-backed credential file.
  */
 
-let cached: { client: MymeClient; endpoint: string; cacheKey: string } | null = null
+let cached: { client: MarfaClient; endpoint: string; cacheKey: string } | null = null
 
 /** Build a discriminating cache key so a credential rotation (e.g. a
  *  refresh that changes the refresh token) rebuilds the client. */
@@ -35,12 +35,12 @@ function credentialCacheKey(): string | null {
 }
 
 /**
- * Return a configured `MymeClient`, or null if the integration has no
+ * Return a configured `MarfaClient`, or null if the integration has no
  * credential yet (the renderer is responsible for not calling sync APIs
  * in that state, but we guard defensively).
  */
-export function getClient(): MymeClient | null {
-  const endpoint = getConfig().myme.endpoint
+export function getClient(): MarfaClient | null {
+  const endpoint = getConfig().marfa.endpoint
   const cred = readCredential()
   if (!cred) {
     cached = null
@@ -54,9 +54,9 @@ export function getClient(): MymeClient | null {
   if (cached && cached.endpoint === endpoint && cached.cacheKey === cacheKey) {
     return cached.client
   }
-  let client: MymeClient
+  let client: MarfaClient
   if (cred.kind === 'api-key') {
-    client = new MymeClient({ url: endpoint, apiKey: cred.key })
+    client = new MarfaClient({ url: endpoint, apiKey: cred.key })
   } else {
     // The SDK's `StoredTokenProvider` hydrates lazily from storage on
     // the first `getAccessToken()` call — no explicit hydrate here. It
@@ -64,14 +64,14 @@ export function getClient(): MymeClient | null {
     // refresh, so we don't pass a `tokenEndpoint` literal.
     const storage = new SafeStorageTokenStorage(cred.clientId)
     const origin = new URL(endpoint).origin
-    const storageKey = `myme.auth.tokens:${origin}:${cred.clientId}`
+    const storageKey = `marfa.auth.tokens:${origin}:${cred.clientId}`
     const tokenProvider = new StoredTokenProvider({
       issuer: endpoint,
       clientId: cred.clientId,
       storage,
       storageKey
     })
-    client = new MymeClient({ url: endpoint, tokenProvider })
+    client = new MarfaClient({ url: endpoint, tokenProvider })
   }
   cached = { client, endpoint, cacheKey }
   return client

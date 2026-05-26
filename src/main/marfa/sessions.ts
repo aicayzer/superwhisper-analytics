@@ -10,11 +10,11 @@ import type { Recording } from '@shared/types'
  * threshold. Each session carries the constituent recording ids in the
  * original chronological order.
  *
- * The natural key for the resulting Myme item is `(first_recording_id,
+ * The natural key for the resulting Marfa item is `(first_recording_id,
  * gap_threshold_minutes)` — a threshold change yields fresh source_ids,
- * which means fresh items in Myme. Old session items get diff'd out by
+ * which means fresh items in Marfa. Old session items get diff'd out by
  * the engine and soft-deleted. This is the "trash-and-re-mint"
- * resolution to the open question in [[Myme integration — May 2026]].
+ * resolution to the open question in [[Marfa integration — May 2026]].
  */
 
 export const DEFAULT_GAP_THRESHOLD_MINUTES = 30

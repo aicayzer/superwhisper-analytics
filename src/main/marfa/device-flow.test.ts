@@ -44,13 +44,13 @@ vi.mock('electron', () => ({
 // SDK transport stubs
 // ---------------------------------------------------------------------------
 
-// The MymeClient constructor accepts either { apiKey } or
+// The MarfaClient constructor accepts either { apiKey } or
 // { tokenProvider }. Both paths land on the same minimal mock — what
 // matters for these tests is that the verification probe (items.stats)
 // returns ok / throws per the fixture flag.
-vi.mock('@mymehq/sdk', async () => {
-  const actual = await vi.importActual<typeof import('@mymehq/sdk')>('@mymehq/sdk')
-  class FakeMymeClient {
+vi.mock('@withmarfa/sdk', async () => {
+  const actual = await vi.importActual<typeof import('@withmarfa/sdk')>('@withmarfa/sdk')
+  class FakeMarfaClient {
     items = {
       stats: vi.fn(async (): Promise<Record<string, unknown>> => {
         if (!fixtures.statsResponse.ok) {
@@ -63,15 +63,15 @@ vi.mock('@mymehq/sdk', async () => {
       void _config
     }
   }
-  return { ...actual, MymeClient: FakeMymeClient }
+  return { ...actual, MarfaClient: FakeMarfaClient }
 })
 
 // SDK auth — only `startDeviceFlow` + the storage class are imported by
 // the engine. We hand back a `handle` whose `pollForToken` resolves or
 // rejects per the test's wiring; the storage gets the same JSON shape
 // the real SDK would persist so `persistTokensFromStorage` round-trips.
-vi.mock('@mymehq/sdk/auth', async () => {
-  const actual = await vi.importActual<typeof import('@mymehq/sdk/auth')>('@mymehq/sdk/auth')
+vi.mock('@withmarfa/sdk/auth', async () => {
+  const actual = await vi.importActual<typeof import('@withmarfa/sdk/auth')>('@withmarfa/sdk/auth')
 
   // Replaceable across tests so we can swap happy / denied / expired
   // paths without re-mocking the module.
@@ -85,19 +85,19 @@ vi.mock('@mymehq/sdk/auth', async () => {
 // Module under test — re-imported per test so state resets cleanly
 // ---------------------------------------------------------------------------
 
-let mymeModule: typeof import('./index')
-let authModule: typeof import('@mymehq/sdk/auth')
+let marfaModule: typeof import('./index')
+let authModule: typeof import('@withmarfa/sdk/auth')
 let tokensModule: typeof import('./tokens')
 
 beforeEach(async () => {
-  fixtures.userData = mkdtempSync(join(tmpdir(), 'sw-myme-deviceflow-'))
+  fixtures.userData = mkdtempSync(join(tmpdir(), 'sw-marfa-deviceflow-'))
   fixtures.statsResponse = { ok: true, value: {} }
   // Reset modules so the lazy `currentStatus` cache in index.ts doesn't
   // leak between tests.
   vi.resetModules()
-  authModule = await import('@mymehq/sdk/auth')
+  authModule = await import('@withmarfa/sdk/auth')
   tokensModule = await import('./tokens')
-  mymeModule = await import('./index')
+  marfaModule = await import('./index')
 
   // Default fetch — DCR returns a client_id; anything else 404s. Tests
   // override this directly when they need richer behaviour.
@@ -137,17 +137,17 @@ interface MockHandleConfig {
     access_expires_at: number
     scope: string
   } | null
-  rejectWith?: import('@mymehq/sdk/auth').OAuthError
+  rejectWith?: import('@withmarfa/sdk/auth').OAuthError
 }
 
 function installDeviceFlowMock(config: MockHandleConfig): void {
   const mock = authModule.startDeviceFlow as unknown as ReturnType<typeof vi.fn>
-  mock.mockImplementation((cfg: import('@mymehq/sdk/auth').StartDeviceFlowConfig) => {
+  mock.mockImplementation((cfg: import('@withmarfa/sdk/auth').StartDeviceFlowConfig) => {
     return Promise.resolve({
       user_code: config.userCode ?? 'TEST-0001',
-      verification_uri: config.verificationUri ?? 'https://staging.myme.so/device',
+      verification_uri: config.verificationUri ?? 'https://staging.marfa.so/device',
       verification_uri_complete:
-        config.verificationUriComplete ?? 'https://staging.myme.so/device?user_code=TEST-0001',
+        config.verificationUriComplete ?? 'https://staging.marfa.so/device?user_code=TEST-0001',
       expires_in: config.expiresIn ?? 600,
       interval: 5,
       pollForToken: async () => {
@@ -159,7 +159,7 @@ function installDeviceFlowMock(config: MockHandleConfig): void {
         // `persistTokensFromStorage` can find the JSON when we read it
         // out. Key shape is fixed by `device-flow.ts` in the SDK.
         const origin = new URL(cfg.issuer).origin
-        const key = `myme.auth.tokens:${origin}:${cfg.clientId}`
+        const key = `marfa.auth.tokens:${origin}:${cfg.clientId}`
         await cfg.storage!.set(key, JSON.stringify(config.tokenBundle))
         // Return a minimal TokenProvider-shaped object; the engine
         // doesn't actually use this — it pulls tokens out of storage.
@@ -189,7 +189,7 @@ describe('device flow — happy path', () => {
       }
     })
 
-    const final = await mymeModule.connect()
+    const final = await marfaModule.connect()
     expect(final.kind).toBe('connected')
     if (final.kind !== 'connected') return
     expect(final.lastError).toBeNull()
@@ -214,18 +214,18 @@ describe('device flow — happy path', () => {
       release = resolve
     })
     const mock = authModule.startDeviceFlow as unknown as ReturnType<typeof vi.fn>
-    mock.mockImplementation((cfg: import('@mymehq/sdk/auth').StartDeviceFlowConfig) =>
+    mock.mockImplementation((cfg: import('@withmarfa/sdk/auth').StartDeviceFlowConfig) =>
       Promise.resolve({
         user_code: 'WXYZ-1234',
-        verification_uri: 'https://staging.myme.so/device',
-        verification_uri_complete: 'https://staging.myme.so/device?user_code=WXYZ-1234',
+        verification_uri: 'https://staging.marfa.so/device',
+        verification_uri_complete: 'https://staging.marfa.so/device?user_code=WXYZ-1234',
         expires_in: 600,
         interval: 5,
         pollForToken: async () => {
           await gate
           const origin = new URL(cfg.issuer).origin
           await cfg.storage!.set(
-            `myme.auth.tokens:${origin}:${cfg.clientId}`,
+            `marfa.auth.tokens:${origin}:${cfg.clientId}`,
             JSON.stringify({
               access_token: 'a',
               refresh_token: 'r',
@@ -243,17 +243,17 @@ describe('device flow — happy path', () => {
       })
     )
 
-    const connectP = mymeModule.connect()
+    const connectP = marfaModule.connect()
     // Yield a few microtasks so the DCR + initiate-flow setState run.
     await new Promise((r) => setTimeout(r, 10))
-    const mid = mymeModule.getStatus()
+    const mid = marfaModule.getStatus()
     expect(mid.kind).toBe('connecting')
     if (mid.kind !== 'connecting') return
     expect(mid.mode).toBe('device')
     if (mid.mode !== 'device') return
     expect(mid.userCode).toBe('WXYZ-1234')
-    expect(mid.verificationUri).toBe('https://staging.myme.so/device')
-    expect(mid.verificationUriComplete).toBe('https://staging.myme.so/device?user_code=WXYZ-1234')
+    expect(mid.verificationUri).toBe('https://staging.marfa.so/device')
+    expect(mid.verificationUriComplete).toBe('https://staging.marfa.so/device?user_code=WXYZ-1234')
 
     release!()
     const final = await connectP
@@ -272,7 +272,7 @@ describe('device flow — terminal failures', () => {
       tokenBundle: null
     })
 
-    const final = await mymeModule.connect()
+    const final = await marfaModule.connect()
     expect(final.kind).toBe('disconnected')
     if (final.kind !== 'disconnected') return
     expect(final.lastError).toMatch(/cancelled/i)
@@ -286,7 +286,7 @@ describe('device flow — terminal failures', () => {
       tokenBundle: null
     })
 
-    const final = await mymeModule.connect()
+    const final = await marfaModule.connect()
     expect(final.kind).toBe('disconnected')
     if (final.kind !== 'disconnected') return
     expect(final.lastError).toMatch(/expired/i)
@@ -304,7 +304,7 @@ describe('device flow — terminal failures', () => {
     vi.stubGlobal('fetch', fixtures.fetch)
     installDeviceFlowMock({ tokenBundle: null })
 
-    const final = await mymeModule.connect()
+    const final = await marfaModule.connect()
     expect(final.kind).toBe('disconnected')
     if (final.kind !== 'disconnected') return
     expect(final.lastError).toMatch(/ECONNREFUSED/)
@@ -329,10 +329,10 @@ describe('device flow — terminal failures', () => {
       })
     )
 
-    const connectP = mymeModule.connect()
+    const connectP = marfaModule.connect()
     await new Promise((r) => setTimeout(r, 10))
-    expect(mymeModule.getStatus().kind).toBe('connecting')
-    const after = mymeModule.cancelConnect()
+    expect(marfaModule.getStatus().kind).toBe('connecting')
+    const after = marfaModule.cancelConnect()
     expect(after.kind).toBe('disconnected')
     // The original connect promise resolves once the abort surfaces;
     // the final status should still be disconnected.
@@ -347,7 +347,7 @@ describe('device flow — terminal failures', () => {
 
 describe('device flow — API key fallback', () => {
   it('useApiKey transitions into connecting(mode: api-key)', () => {
-    const next = mymeModule.useApiKey()
+    const next = marfaModule.useApiKey()
     expect(next.kind).toBe('connecting')
     if (next.kind !== 'connecting') return
     expect(next.mode).toBe('api-key')
@@ -355,7 +355,7 @@ describe('device flow — API key fallback', () => {
 
   it('submitApiKey on a valid key still reaches connected', async () => {
     fixtures.statsResponse = { ok: true, value: {} }
-    const final = await mymeModule.submitApiKey('myme_k1_test')
+    const final = await marfaModule.submitApiKey('marfa_k1_test')
     expect(final.kind).toBe('connected')
     const stored = tokensModule.readCredential()
     expect(stored?.kind).toBe('api-key')

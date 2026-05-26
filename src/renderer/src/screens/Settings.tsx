@@ -28,7 +28,7 @@ const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string }> = [
  * old four-tab structure into five, surfaced two new persisted fields
  * (pipeline-enabled flags + a configurable session-gap), and rebuilt
  * the Sync tab as a destination panel (Connection card + two Pipeline
- * cards + a sticky action bar) instead of the old single-card Myme
+ * cards + a sticky action bar) instead of the old single-card Marfa
  * pane.
  *
  *   General    → Recordings folder · Appearance · Transcripts

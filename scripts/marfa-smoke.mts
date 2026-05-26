@@ -1,11 +1,11 @@
 /**
- * End-to-end smoke harness for the Myme integration.
+ * End-to-end smoke harness for the Marfa integration.
  *
  * Designed to be small and deterministic — runs against a synthetic set
  * of recordings rather than the real 11.7k-recording corpus (which is
  * bottlenecked by the admin-only-bulk constraint; see the running log).
  *
- * Exercises every diff path from [[Myme integration — May 2026]]
+ * Exercises every diff path from [[Marfa integration — May 2026]]
  * §"How it writes" and §"Open questions":
  *
  *   1. First-run bulk push: 5 fresh recordings → 5 items minted +
@@ -19,12 +19,12 @@
  *      built-in default, re-sync, verify the prior session item
  *      trashes and a fresh session source_id appears.
  *
- * Reads admin credentials from `~/.myme/admin.json` for both the
+ * Reads admin credentials from `~/.marfa/admin.json` for both the
  * integration's client and the verifier (so we can inspect items
  * without going through the integration's own credential).
  *
  * Run with:
- *   pnpm dlx tsx scripts/myme-smoke.mts
+ *   pnpm dlx tsx scripts/marfa-smoke.mts
  *
  * Tears down between runs by trashing every `superwhisper.recording`
  * and `superwhisper.session` item the previous smoke left behind.
@@ -33,10 +33,10 @@
 import { readFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
-import { MymeClient, type Item } from '@mymehq/sdk'
-import { hashProjection, projectRecording, projectSession } from '../src/main/myme/projection'
-import { SOURCE } from '../src/main/myme/schemas'
-import { DEFAULT_GAP_THRESHOLD_MINUTES, groupIntoSessions } from '../src/main/myme/sessions'
+import { MarfaClient, type Item } from '@withmarfa/sdk'
+import { hashProjection, projectRecording, projectSession } from '../src/main/marfa/projection'
+import { SOURCE } from '../src/main/marfa/schemas'
+import { DEFAULT_GAP_THRESHOLD_MINUTES, groupIntoSessions } from '../src/main/marfa/sessions'
 import type { Recording } from '../src/shared/types'
 
 interface AdminCreds {
@@ -45,11 +45,11 @@ interface AdminCreds {
 }
 
 function loadAdminCreds(): AdminCreds {
-  const path = join(homedir(), '.myme', 'admin.json')
+  const path = join(homedir(), '.marfa', 'admin.json')
   const raw = readFileSync(path, 'utf-8')
   const parsed = JSON.parse(raw) as Partial<AdminCreds>
   if (typeof parsed.url !== 'string' || typeof parsed.key !== 'string') {
-    throw new Error(`~/.myme/admin.json missing url or key fields`)
+    throw new Error(`~/.marfa/admin.json missing url or key fields`)
   }
   return { url: parsed.url, key: parsed.key }
 }
@@ -87,13 +87,13 @@ const SMOKE_RECORDINGS: Recording[] = [
 ]
 
 /** Minimal in-memory sync state — mirrors the shape on disk but lives
- *  for the run. Keeps the smoke decoupled from `myme-sync.json`. */
+ *  for the run. Keeps the smoke decoupled from `marfa-sync.json`. */
 interface RunState {
   recordings: Map<string, { hash: string; itemId: string }>
   sessions: Map<string, { hash: string; itemId: string }>
 }
 
-async function listAll(client: MymeClient, type: string): Promise<Item[]> {
+async function listAll(client: MarfaClient, type: string): Promise<Item[]> {
   const out: Item[] = []
   let cursor: string | null | undefined
   do {
@@ -109,7 +109,7 @@ async function listAll(client: MymeClient, type: string): Promise<Item[]> {
   return out
 }
 
-async function trashAll(client: MymeClient, type: string): Promise<number> {
+async function trashAll(client: MarfaClient, type: string): Promise<number> {
   const items = await listAll(client, type)
   let n = 0
   for (const item of items) {
@@ -122,7 +122,7 @@ async function trashAll(client: MymeClient, type: string): Promise<number> {
 }
 
 async function pushRecordings(
-  client: MymeClient,
+  client: MarfaClient,
   recordings: Recording[],
   state: RunState
 ): Promise<{ created: number; updated: number }> {
@@ -147,7 +147,7 @@ async function pushRecordings(
 }
 
 async function pushSessions(
-  client: MymeClient,
+  client: MarfaClient,
   recordings: Recording[],
   state: RunState,
   thresholdMinutes: number
@@ -191,7 +191,7 @@ async function pushSessions(
 }
 
 async function softDeleteMissingRecordings(
-  client: MymeClient,
+  client: MarfaClient,
   current: Recording[],
   state: RunState
 ): Promise<number> {
@@ -220,7 +220,7 @@ async function main(): Promise<void> {
   const creds = loadAdminCreds()
   console.log(`[smoke] using admin @ ${creds.url}`)
 
-  const client = new MymeClient({ url: creds.url, apiKey: creds.key })
+  const client = new MarfaClient({ url: creds.url, apiKey: creds.key })
   const state: RunState = { recordings: new Map(), sessions: new Map() }
 
   // Teardown: clear out everything from a previous smoke run.
@@ -281,7 +281,7 @@ async function main(): Promise<void> {
   const afterDelete = SMOKE_RECORDINGS.filter((r) => r.id !== 'smoke-005')
   const deleted = await softDeleteMissingRecordings(client, afterDelete, state)
   deleted === 1 ? ok('1 recording soft-deleted') : fail('expected 1 soft-delete', String(deleted))
-  // The corresponding item should now be in state=trashed in Myme.
+  // The corresponding item should now be in state=trashed in Marfa.
   // We dropped it from `state` so look it up by `(source, source_id)`.
   const deletedQuery = await client.items.list({
     type: 'superwhisper.recording',

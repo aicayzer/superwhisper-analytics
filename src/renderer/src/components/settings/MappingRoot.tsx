@@ -1,7 +1,7 @@
 import { cn } from '@renderer/lib/cn'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { getSourceFieldLabel } from '@shared/myme-labels'
+import { getSourceFieldLabel } from '@shared/marfa-labels'
 import type { MappingBinding, SourceKind } from '../../../../preload/api'
 import { DestinationPickerSheet } from './DestinationPickerSheet'
 import { FieldSourcePickerSheet } from './FieldSourcePickerSheet'

@@ -1,10 +1,10 @@
-import { useMymeStore } from '@renderer/state/mymeStore'
+import { useMarfaStore } from '@renderer/state/marfaStore'
 import { useDataStore } from '@renderer/state/dataStore'
 import { relativeTime } from '@renderer/lib/format'
 import { toastError, toastSuccess } from '@renderer/lib/toast'
 import { ChevronDown, Cloud, ExternalLink, UploadCloud } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { ProbeResult, MymeStatus } from '../../../../preload/api'
+import type { ProbeResult, MarfaStatus } from '../../../../preload/api'
 import { CHROME_BUTTON, CHROME_BUTTON_PRIMARY } from './parts/chromeButton'
 import { SettingsCard } from './SettingsCard'
 import { StatusPill, type StatusTone } from './parts/StatusPill'
@@ -41,14 +41,14 @@ import {
  * Developer tab where the rest of the testing affordances sit.
  */
 export function ConnectionCard(): React.JSX.Element {
-  const status = useMymeStore((s) => s.status)
-  const probeConnection = useMymeStore((s) => s.probeConnection)
-  const disconnect = useMymeStore((s) => s.disconnect)
-  const connect = useMymeStore((s) => s.connect)
-  const cancelConnect = useMymeStore((s) => s.cancelConnect)
-  const syncNow = useMymeStore((s) => s.syncNow)
-  const testSync = useMymeStore((s) => s.testSync)
-  const cancelSync = useMymeStore((s) => s.cancelSync)
+  const status = useMarfaStore((s) => s.status)
+  const probeConnection = useMarfaStore((s) => s.probeConnection)
+  const disconnect = useMarfaStore((s) => s.disconnect)
+  const connect = useMarfaStore((s) => s.connect)
+  const cancelConnect = useMarfaStore((s) => s.cancelConnect)
+  const syncNow = useMarfaStore((s) => s.syncNow)
+  const testSync = useMarfaStore((s) => s.testSync)
+  const cancelSync = useMarfaStore((s) => s.cancelSync)
   const recordingCount = useDataStore((s) => s.recordings.length)
 
   const [probe, setProbe] = useState<ProbeResult | null>(null)
@@ -126,8 +126,8 @@ export function ConnectionCard(): React.JSX.Element {
   return (
     <SettingsCard
       icon={Cloud}
-      title="Myme"
-      subtitle="Push your recordings and sessions into Myme."
+      title="Marfa"
+      subtitle="Push your recordings and sessions into Marfa."
       headerExtra={<StatusPill tone={tone} label={label} title={title} hideIcon />}
     >
       {renderBody({
@@ -153,7 +153,7 @@ export function ConnectionCard(): React.JSX.Element {
 // ──────────────────────────────────────────────────────────────────────
 
 interface BodyProps {
-  status: MymeStatus | null
+  status: MarfaStatus | null
   probe: ProbeResult | null
   recordingCount: number
   busyAction: 'connect' | 'disconnect' | 'sync' | 'cancel' | null
@@ -183,7 +183,7 @@ function DisconnectedBody({
   status,
   busyAction,
   onConnect
-}: BodyProps & { status: Extract<MymeStatus, { kind: 'disconnected' }> }): React.JSX.Element {
+}: BodyProps & { status: Extract<MarfaStatus, { kind: 'disconnected' }> }): React.JSX.Element {
   return (
     <div className="space-y-4">
       <IdentityBlock probe={null} endpoint={status.endpoint || 'Not configured'} />
@@ -210,12 +210,12 @@ function ConnectingBody({
   status,
   busyAction,
   onCancel
-}: BodyProps & { status: Extract<MymeStatus, { kind: 'connecting' }> }): React.JSX.Element {
+}: BodyProps & { status: Extract<MarfaStatus, { kind: 'connecting' }> }): React.JSX.Element {
   if (status.mode === 'api-key') {
     return (
       <div className="space-y-3">
         <p className="text-[12.5px] text-muted-foreground">
-          Paste your Myme API key to finish connecting.
+          Paste your Marfa API key to finish connecting.
         </p>
         <div className="flex justify-end">
           <button type="button" onClick={onCancel} className={CHROME_BUTTON}>
@@ -290,7 +290,7 @@ function ConnectedBody({
   onRetry,
   onDisconnect,
   onTestConnection
-}: BodyProps & { status: Extract<MymeStatus, { kind: 'connected' }> }): React.JSX.Element {
+}: BodyProps & { status: Extract<MarfaStatus, { kind: 'connected' }> }): React.JSX.Element {
   const neverSynced = status.lastSyncedAt === null && !status.lastError
   const failed = !!status.lastError
 
@@ -342,7 +342,7 @@ function ConnectedBody({
           <p className="text-[13px] font-medium text-foreground">Ready to sync</p>
           <p className="mt-0.5 text-[12px] text-muted-foreground">
             {recordingCount.toLocaleString()} recording
-            {recordingCount === 1 ? '' : 's'} will be pushed to Myme on the first sync.
+            {recordingCount === 1 ? '' : 's'} will be pushed to Marfa on the first sync.
           </p>
           <div className="mt-3 flex justify-end">
             <SyncSplitButton
@@ -422,7 +422,7 @@ function SyncingBody({
   probe,
   busyAction,
   onCancel
-}: BodyProps & { status: Extract<MymeStatus, { kind: 'syncing' }> }): React.JSX.Element {
+}: BodyProps & { status: Extract<MarfaStatus, { kind: 'syncing' }> }): React.JSX.Element {
   const pct = status.total > 0 ? Math.round((status.processed / status.total) * 100) : 0
   return (
     <div className="space-y-4">
@@ -523,7 +523,7 @@ function SyncSplitButton({
 // ──────────────────────────────────────────────────────────────────────
 
 function computePill(
-  status: MymeStatus | null,
+  status: MarfaStatus | null,
   probe: ProbeResult | null,
   probing: boolean
 ): { tone: StatusTone; label: string; title?: string } {

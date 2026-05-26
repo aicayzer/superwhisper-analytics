@@ -6,7 +6,7 @@ import type { SessionGroup } from './sessions'
 
 /**
  * Pure mapping layer — given a local source object and a `MappingBinding`,
- * produce the Myme item payload that gets pushed.
+ * produce the Marfa item payload that gets pushed.
  *
  * `source_id` is derived from the source identifier plus the binding
  * fingerprint. Bundled bindings emit the bare source identifier (so
@@ -18,7 +18,7 @@ import type { SessionGroup } from './sessions'
  * `properties` is built from the binding's field map: each entry pulls
  * a value off the source object (or a literal) and lands under the
  * target field name. Undefined / empty-string values are dropped so a
- * sparse mapping doesn't write empty strings into Myme fields.
+ * sparse mapping doesn't write empty strings into Marfa fields.
  */
 
 export interface Projection {

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { dirname, join } from 'path'
 
 /**
- * Encrypted-on-disk storage for the Myme credential.
+ * Encrypted-on-disk storage for the Marfa credential.
  *
  * `safeStorage` is Keychain-backed on macOS (the only platform this app
  * targets) — the blob written to disk is opaque ciphertext that can only
@@ -12,7 +12,7 @@ import { dirname, join } from 'path'
  * degrade gracefully — read returns null, write returns false — so the
  * rest of the integration stays optional.
  *
- * On disk: `<userData>/myme-credential.enc` — a single binary file
+ * On disk: `<userData>/marfa-credential.enc` — a single binary file
  * containing the encrypted JSON-encoded credential blob. Written via the
  * write-temp + rename idiom so a crash mid-write doesn't corrupt the
  * file.
@@ -28,7 +28,7 @@ import { dirname, join } from 'path'
  * without forcing a reconnect.
  */
 
-const CREDENTIAL_FILE = 'myme-credential.enc'
+const CREDENTIAL_FILE = 'marfa-credential.enc'
 
 export interface OAuthTokenBundle {
   access_token: string
@@ -55,14 +55,14 @@ export function credentialExists(): boolean {
 
 /** Read and decrypt the stored credential. Returns null on any failure
  *  (missing file, safeStorage unavailable, decryption error). Never
- *  throws — Myme is optional and shouldn't break the rest of the app.
+ *  throws — Marfa is optional and shouldn't break the rest of the app.
  *
  *  A legacy raw-string payload is up-converted to the `api-key` shape
  *  transparently so existing installs don't need to reconnect. */
 export function readCredential(): StoredCredential | null {
   try {
     if (!safeStorage.isEncryptionAvailable()) {
-      console.warn('[myme] safeStorage unavailable — cannot decrypt credential')
+      console.warn('[marfa] safeStorage unavailable — cannot decrypt credential')
       return null
     }
     const path = filePath()
@@ -84,7 +84,7 @@ export function readCredential(): StoredCredential | null {
     }
     return validate(parsed)
   } catch (err) {
-    console.warn('[myme] failed to read credential:', err)
+    console.warn('[marfa] failed to read credential:', err)
     return null
   }
 }
@@ -94,7 +94,7 @@ export function readCredential(): StoredCredential | null {
 export function writeCredential(value: StoredCredential): boolean {
   try {
     if (!safeStorage.isEncryptionAvailable()) {
-      console.warn('[myme] safeStorage unavailable — cannot encrypt credential')
+      console.warn('[marfa] safeStorage unavailable — cannot encrypt credential')
       return false
     }
     const path = filePath()
@@ -104,7 +104,7 @@ export function writeCredential(value: StoredCredential): boolean {
     renameSync(tmp, path)
     return true
   } catch (err) {
-    console.warn('[myme] failed to write credential:', err)
+    console.warn('[marfa] failed to write credential:', err)
     return false
   }
 }
@@ -117,7 +117,7 @@ export function clearCredential(): void {
     try {
       unlinkSync(path)
     } catch (err) {
-      console.warn('[myme] failed to delete credential:', err)
+      console.warn('[marfa] failed to delete credential:', err)
     }
   }
 }

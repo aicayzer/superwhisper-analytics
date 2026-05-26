@@ -11,20 +11,20 @@ import {
 } from './config'
 import { hydrate, reindex, setFillerWords } from './cache'
 import type { UpdaterStatus } from '../preload/api'
-// Local Myme install build: do not import './updater' — that pulls
+// Local Marfa install build: do not import './updater' — that pulls
 // electron-updater into the bundle, and the pnpm-packaged asar is
 // missing transitive deps (e.g. `ms`), which crashes the main process
-// at module load. The Myme build has auto-update disabled in main.ts
+// at module load. The Marfa build has auto-update disabled in main.ts
 // anyway, so the renderer's "Check for updates" button is stubbed.
 const getUpdaterStatus = (): UpdaterStatus => ({ kind: 'idle' })
 const checkForUpdatesManually = async (): Promise<void> => {}
 import { disableWatch, enableWatch } from './watcher'
-import * as myme from './myme'
+import * as marfa from './marfa'
 import { validBool, validString, validStringArray } from './validators'
 import type {
   ConfigStatus,
-  MymeMapping,
-  MymeStatus,
+  MarfaMapping,
+  MarfaStatus,
   ProbeResult,
   TypeSummary
 } from '../preload/api'
@@ -50,8 +50,8 @@ function buildStatus(): ConfigStatus {
     autoHideSidebar: config.autoHideSidebar,
     devTools: config.devTools,
     sessionGapThresholdMinutes: config.sessionGapThresholdMinutes,
-    recordingPipelineEnabled: config.myme.recordingPipelineEnabled,
-    sessionPipelineEnabled: config.myme.sessionPipelineEnabled
+    recordingPipelineEnabled: config.marfa.recordingPipelineEnabled,
+    sessionPipelineEnabled: config.marfa.sessionPipelineEnabled
   }
 }
 
@@ -141,15 +141,15 @@ export function registerIpcHandlers(): void {
   // previously-synced items on the server.
   ipcMain.handle('config:setRecordingPipelineEnabled', (_, enabled: unknown): ConfigStatus => {
     if (!validBool(enabled)) return buildStatus()
-    const existing = getConfig().myme
-    setConfig({ myme: { ...existing, recordingPipelineEnabled: enabled } })
+    const existing = getConfig().marfa
+    setConfig({ marfa: { ...existing, recordingPipelineEnabled: enabled } })
     return buildStatus()
   })
 
   ipcMain.handle('config:setSessionPipelineEnabled', (_, enabled: unknown): ConfigStatus => {
     if (!validBool(enabled)) return buildStatus()
-    const existing = getConfig().myme
-    setConfig({ myme: { ...existing, sessionPipelineEnabled: enabled } })
+    const existing = getConfig().marfa
+    setConfig({ marfa: { ...existing, sessionPipelineEnabled: enabled } })
     return buildStatus()
   })
 
@@ -198,63 +198,63 @@ export function registerIpcHandlers(): void {
     return getUpdaterStatus()
   })
 
-  // Myme integration — optional, off by default. The renderer composes
+  // Marfa integration — optional, off by default. The renderer composes
   // the "disabled" UX (demo mode / no path) from configStore; main
   // always reports the sync engine's actual state. Push notifications
-  // go out on `myme:status` from `src/main/myme/index.ts` whenever the
+  // go out on `marfa:status` from `src/main/marfa/index.ts` whenever the
   // status transitions.
-  ipcMain.handle('myme:status', (): MymeStatus => myme.getStatus())
-  ipcMain.handle('myme:setEndpoint', (_, url: unknown): MymeStatus => {
-    if (!validString(url)) return myme.getStatus()
-    if (!/^https?:\/\//i.test(url)) return myme.getStatus()
-    return myme.setEndpoint(url)
+  ipcMain.handle('marfa:status', (): MarfaStatus => marfa.getStatus())
+  ipcMain.handle('marfa:setEndpoint', (_, url: unknown): MarfaStatus => {
+    if (!validString(url)) return marfa.getStatus()
+    if (!/^https?:\/\//i.test(url)) return marfa.getStatus()
+    return marfa.setEndpoint(url)
   })
-  ipcMain.handle('myme:connect', (): Promise<MymeStatus> => myme.connect())
-  ipcMain.handle('myme:useApiKey', (): MymeStatus => myme.useApiKey())
-  ipcMain.handle('myme:cancelConnect', (): MymeStatus => myme.cancelConnect())
-  ipcMain.handle('myme:submitApiKey', (_, key: unknown): Promise<MymeStatus> => {
-    if (!validString(key)) return Promise.resolve(myme.getStatus())
-    return myme.submitApiKey(key)
+  ipcMain.handle('marfa:connect', (): Promise<MarfaStatus> => marfa.connect())
+  ipcMain.handle('marfa:useApiKey', (): MarfaStatus => marfa.useApiKey())
+  ipcMain.handle('marfa:cancelConnect', (): MarfaStatus => marfa.cancelConnect())
+  ipcMain.handle('marfa:submitApiKey', (_, key: unknown): Promise<MarfaStatus> => {
+    if (!validString(key)) return Promise.resolve(marfa.getStatus())
+    return marfa.submitApiKey(key)
   })
-  ipcMain.handle('myme:disconnect', (): MymeStatus => myme.disconnect())
-  ipcMain.handle('myme:syncNow', (): Promise<MymeStatus> => myme.syncNow())
-  ipcMain.handle('myme:cancelSync', (): MymeStatus => myme.cancelSync())
-  ipcMain.handle('myme:testSync', (): Promise<MymeStatus> => myme.testSync())
+  ipcMain.handle('marfa:disconnect', (): MarfaStatus => marfa.disconnect())
+  ipcMain.handle('marfa:syncNow', (): Promise<MarfaStatus> => marfa.syncNow())
+  ipcMain.handle('marfa:cancelSync', (): MarfaStatus => marfa.cancelSync())
+  ipcMain.handle('marfa:testSync', (): Promise<MarfaStatus> => marfa.testSync())
   ipcMain.handle(
-    'myme:purgeAllData',
+    'marfa:purgeAllData',
     (): Promise<
       { ok: true; recordings: number; sessions: number } | { ok: false; error: string }
-    > => myme.purgeAllData()
+    > => marfa.purgeAllData()
   )
-  ipcMain.handle('myme:getMapping', (): MymeMapping => myme.getMapping())
-  ipcMain.handle('myme:setMapping', (_, mapping: unknown): MymeMapping => {
+  ipcMain.handle('marfa:getMapping', (): MarfaMapping => marfa.getMapping())
+  ipcMain.handle('marfa:setMapping', (_, mapping: unknown): MarfaMapping => {
     // Light validation: the structure must have `recording` and
     // `session` bindings each carrying mode/typeId/fieldMap. Anything
     // missing means a renderer bug or an injection attempt — return the
     // current mapping unchanged.
-    if (!isMymeMapping(mapping)) return myme.getMapping()
-    return myme.setMapping(mapping)
+    if (!isMarfaMapping(mapping)) return marfa.getMapping()
+    return marfa.setMapping(mapping)
   })
-  ipcMain.handle('myme:getModeFilter', (): string[] | null => myme.getModeFilter())
-  ipcMain.handle('myme:setModeFilter', (_, modes: unknown): string[] | null => {
-    if (modes === null) return myme.setModeFilter(null)
-    if (!validStringArray(modes)) return myme.getModeFilter()
-    return myme.setModeFilter(modes)
+  ipcMain.handle('marfa:getModeFilter', (): string[] | null => marfa.getModeFilter())
+  ipcMain.handle('marfa:setModeFilter', (_, modes: unknown): string[] | null => {
+    if (modes === null) return marfa.setModeFilter(null)
+    if (!validStringArray(modes)) return marfa.getModeFilter()
+    return marfa.setModeFilter(modes)
   })
-  ipcMain.handle('myme:probeConnection', (): Promise<ProbeResult> => myme.probeConnection())
-  ipcMain.handle('myme:listTypes', (): Promise<TypeSummary[] | null> => myme.listServerTypes())
-  ipcMain.handle('myme:registerType', (_, schema: unknown): Promise<unknown> => {
+  ipcMain.handle('marfa:probeConnection', (): Promise<ProbeResult> => marfa.probeConnection())
+  ipcMain.handle('marfa:listTypes', (): Promise<TypeSummary[] | null> => marfa.listServerTypes())
+  ipcMain.handle('marfa:registerType', (_, schema: unknown): Promise<unknown> => {
     // The SDK validates the schema shape on register; we just
     // require it's an object so we don't crash the IPC layer.
     if (typeof schema !== 'object' || schema === null) return Promise.resolve(null)
-    return myme.registerType(schema as Parameters<typeof myme.registerType>[0])
+    return marfa.registerType(schema as Parameters<typeof marfa.registerType>[0])
   })
 
   // Apply the persisted watch-folder preference on startup.
   syncWatcher()
 }
 
-function isMymeMapping(value: unknown): value is MymeMapping {
+function isMarfaMapping(value: unknown): value is MarfaMapping {
   if (typeof value !== 'object' || value === null) return false
   const v = value as { recording?: unknown; session?: unknown }
   return isBinding(v.recording) && isBinding(v.session)

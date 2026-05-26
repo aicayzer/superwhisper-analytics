@@ -1,7 +1,7 @@
-import type { MymeClient, TypeSchema } from '@mymehq/sdk'
-import { MymeError } from '@mymehq/sdk'
+import type { MarfaClient, TypeSchema } from '@withmarfa/sdk'
+import { MarfaError } from '@withmarfa/sdk'
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import { defaultMapping, type MymeMapping } from './mapping'
+import { defaultMapping, type MarfaMapping } from './mapping'
 import { ensureTypesRegistered } from './registration'
 import { SUPERWHISPER_RECORDING, SUPERWHISPER_SESSION } from './schemas'
 
@@ -11,7 +11,7 @@ interface MockTypes {
 }
 
 function makeClient(opts: { serverTypes: TypeSchema[]; registerFails?: unknown }): {
-  client: MymeClient
+  client: MarfaClient
   types: MockTypes
 } {
   const types: MockTypes = {
@@ -22,7 +22,7 @@ function makeClient(opts: { serverTypes: TypeSchema[]; registerFails?: unknown }
     })
   }
   // Cast through `unknown` — we only need .types for ensureTypesRegistered.
-  const client = { types } as unknown as MymeClient
+  const client = { types } as unknown as MarfaClient
   return { client, types }
 }
 
@@ -79,7 +79,7 @@ describe('ensureTypesRegistered', () => {
 
   it('skips existing-mode bindings entirely (no register, no lookup)', async () => {
     const { client, types } = makeClient({ serverTypes: [] })
-    const mapping: MymeMapping = {
+    const mapping: MarfaMapping = {
       recording: { mode: 'existing', typeId: 'core.note', fieldMap: {} },
       session: { mode: 'existing', typeId: 'core.note', fieldMap: {} }
     }
@@ -99,7 +99,7 @@ describe('ensureTypesRegistered', () => {
   })
 
   it('propagates auth errors (the caller flips the card)', async () => {
-    const unauthorized = new MymeError('UNAUTHORIZED', 'Unauthorized', 401)
+    const unauthorized = new MarfaError('UNAUTHORIZED', 'Unauthorized', 401)
     const { client } = makeClient({ serverTypes: [], registerFails: unauthorized })
     await expect(ensureTypesRegistered(client, defaultMapping())).rejects.toBe(unauthorized)
   })

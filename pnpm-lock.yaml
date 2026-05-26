@@ -14,12 +14,12 @@ importers:
       '@electron-toolkit/utils':
         specifier: ^4.0.0
         version: 4.0.0(electron@42.0.1)
-      '@mymehq/sdk':
-        specifier: ^5.9.0
-        version: 5.9.0
       '@radix-ui/react-slot':
         specifier: ^1.2.0
         version: 1.2.4(@types/react@19.2.14)(react@19.2.6)
+      '@withmarfa/sdk':
+        specifier: ^1.0.0
+        version: 1.0.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -777,12 +777,6 @@ packages:
   '@malept/flatpak-bundler@0.4.0':
     resolution: {integrity: sha512-9QOtNffcOF/c1seMCDnjckb3R9WHcG34tky+FHpNKKCW0wc/scYLwMtO+ptyGUfMW0/b/n4qRiALlaFHc9Oj7Q==}
     engines: {node: '>= 10.0.0'}
-
-  '@mymehq/sdk@5.9.0':
-    resolution: {integrity: sha512-iZXizXTwkj0H/eW2+u1J+nDEZRV+uE1VCqgkfU83WIof+rrQciJUmqtqW90LUvBLdB99udBgxdKRpB77w4Q3+Q==}
-
-  '@mymehq/shared@5.8.0':
-    resolution: {integrity: sha512-OMAHQRCxQ59EW2gu/0iA/vZqkZES6CuhCAkwGFEh5+tl7CPnsYVnfVrTHys4X3bA1jA/lkYQrMDDHH9vp2xk5A==}
 
   '@pkgr/core@0.2.9':
     resolution: {integrity: sha512-QNqXyfVS2wm9hweSYD2O7F0G06uurj9kZ96TRQE5Y9hU7+tgdZwIkbAKc5Ocy1HxEY2kuDQa6cQ1WRs/O5LFKA==}
@@ -1957,6 +1951,12 @@ packages:
 
   '@vitest/utils@3.2.4':
     resolution: {integrity: sha512-fB2V0JFrQSMsCo9HiSq3Ezpdv4iYaXRG1Sx8edX3MwxfyNn83mKiGzOcH+Fkxt4MHxr3y42fQi1oeAInqgX2QA==}
+
+  '@withmarfa/sdk@1.0.0':
+    resolution: {integrity: sha512-AZxC5kqLYWvN0FrrxlhCuCU9AGoxOCd2iPIZf8VEfEjeGzT/NEG9AjlwckgZfFcwvWHNjWpupl4g/rJAVZ5dAQ==}
+
+  '@withmarfa/shared@1.0.0':
+    resolution: {integrity: sha512-8o3oMI/74NbGNih8P+9GlLonBXf54/Wq44FFm9cq2USn1LNyJMSTZOUGKARN7ZCHJ6IhMKXhTfhq8sHfIEDnOQ==}
 
   '@xmldom/xmldom@0.8.13':
     resolution: {integrity: sha512-KRYzxepc14G/CEpEGc3Yn+JKaAeT63smlDr+vjB8jRfgTBBI9wRj/nkQEO+ucV8p8I9bfKLWp37uHgFrbntPvw==}
@@ -4830,15 +4830,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@mymehq/sdk@5.9.0':
-    dependencies:
-      '@mymehq/shared': 5.8.0
-
-  '@mymehq/shared@5.8.0':
-    dependencies:
-      uuidv7: 1.2.1
-      zod: 4.3.6
-
   '@pkgr/core@0.2.9': {}
 
   '@radix-ui/number@1.1.1': {}
@@ -6036,6 +6027,15 @@ snapshots:
       '@vitest/pretty-format': 3.2.4
       loupe: 3.2.1
       tinyrainbow: 2.0.0
+
+  '@withmarfa/sdk@1.0.0':
+    dependencies:
+      '@withmarfa/shared': 1.0.0
+
+  '@withmarfa/shared@1.0.0':
+    dependencies:
+      uuidv7: 1.2.1
+      zod: 4.3.6
 
   '@xmldom/xmldom@0.8.13': {}
 

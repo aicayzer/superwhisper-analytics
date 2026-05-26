@@ -5,7 +5,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@renderer/components/ui/dialog'
-import { useMymeStore } from '@renderer/state/mymeStore'
+import { useMarfaStore } from '@renderer/state/marfaStore'
 import { useEffect, useMemo, useState } from 'react'
 import type { MappingBinding, SourceKind, TypeSummary } from '../../../../preload/api'
 import { PickTile } from './parts/PickTile'
@@ -19,7 +19,7 @@ interface DestinationPickerSheetProps {
 }
 
 /**
- * Sheet for picking the destination Myme type.
+ * Sheet for picking the destination Marfa type.
  *
  *   • Default — the bundled `superwhisper.recording` / `.session` type.
  *     Single tile. Sensible starting point; what most users use.
@@ -37,9 +37,9 @@ export function DestinationPickerSheet({
   binding,
   onPick
 }: DestinationPickerSheetProps): React.JSX.Element {
-  const typeList = useMymeStore((s) => s.typeList)
-  const typeListLoading = useMymeStore((s) => s.typeListLoading)
-  const refreshTypeList = useMymeStore((s) => s.refreshTypeList)
+  const typeList = useMarfaStore((s) => s.typeList)
+  const typeListLoading = useMarfaStore((s) => s.typeListLoading)
+  const refreshTypeList = useMarfaStore((s) => s.refreshTypeList)
   const [query, setQuery] = useState('')
 
   // Refresh the type list when the sheet opens so the user sees the
@@ -82,7 +82,7 @@ export function DestinationPickerSheet({
         <DialogHeader>
           <DialogTitle>Pick a destination</DialogTitle>
           <p className="text-[12px] text-muted-foreground">
-            Where in Myme this pipeline writes. Default works for everyone — pick a custom type only
+            Where in Marfa this pipeline writes. Default works for everyone — pick a custom type only
             if you&rsquo;ve authored one in your tenant.
           </p>
         </DialogHeader>
